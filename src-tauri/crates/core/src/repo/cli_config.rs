@@ -104,7 +104,7 @@ pub fn check_config_exists(tool: CliTool) -> bool {
 }
 
 fn run_version_command(cmd: &str, arg: &str) -> Option<String> {
-    std::process::Command::new(cmd)
+    aqbot_process::std_command(cmd)
         .arg(arg)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

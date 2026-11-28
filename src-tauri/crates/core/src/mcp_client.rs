@@ -406,14 +406,6 @@ fn spawn_mcp_stdio_error(
     }
 }
 
-#[cfg(windows)]
-fn hide_windows_console_window(cmd: &mut tokio::process::Command) {
-    cmd.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn hide_windows_console_window(_cmd: &mut tokio::process::Command) {}
-
 /// Convert rmcp Tool to our DiscoveredTool.
 fn tool_to_discovered(tool: &Tool) -> DiscoveredTool {
     DiscoveredTool {
@@ -973,7 +965,7 @@ async fn connect_stdio_client(
     let resolution = resolve_stdio_command(&launch.command, &launch.env);
     let program = resolution.program.clone();
 
-    let mut command = tokio::process::Command::new(program);
+    let mut command = aqbot_process::tokio_command(program);
     command
         .args(&args)
         .stdin(Stdio::piped())
@@ -981,7 +973,6 @@ async fn connect_stdio_client(
         .stderr(Stdio::inherit())
         .kill_on_drop(true);
     configure_stdio_env(&mut command, &env);
-    hide_windows_console_window(&mut command);
     let mut child = command
         .spawn()
         .map_err(|error| spawn_mcp_stdio_error(&launch.command, &resolution, error))?;

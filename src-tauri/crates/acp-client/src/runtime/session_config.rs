@@ -379,7 +379,7 @@ fn parse_copilot_reasoning_efforts(help: &str) -> Vec<String> {
 }
 
 async fn run_capability_probe(agent: &ConfiguredAgent, suffix: &[&str]) -> anyhow::Result<String> {
-    let mut command = tokio::process::Command::new(&agent.command);
+    let mut command = aqbot_process::tokio_command(&agent.command);
     command
         .args(copilot_probe_args(agent, suffix))
         .envs(agent.env.clone())

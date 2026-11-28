@@ -23,6 +23,7 @@ semver = "1"
 sha2 = "0.10"
 url = "2"
 regex = "1"
+aqbot-process = { path = "../process" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 system-configuration = "0.7"

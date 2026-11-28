@@ -195,7 +195,7 @@ pub(crate) fn resolve_command_path(cmd: &str) -> Option<String> {
     }
 
     let which = if cfg!(windows) { "where" } else { "which" };
-    if let Ok(output) = std::process::Command::new(which).arg(cmd).output() {
+    if let Ok(output) = aqbot_process::std_command(which).arg(cmd).output() {
         if output.status.success() {
             if let Ok(stdout) = String::from_utf8(output.stdout) {
                 if let Some(line) = stdout.lines().next() {

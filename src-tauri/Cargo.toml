@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/core", "crates/providers", "crates/gateway", "crates/migration", "crates/agent", "crates/acp-client"]
+members = [".", "crates/core", "crates/providers", "crates/gateway", "crates/migration", "crates/agent", "crates/acp-client", "crates/process"]
 resolver = "2"
 
 [workspace.dependencies]
@@ -53,6 +53,7 @@ aqbot-agent = { path = "crates/agent" }
 aqbot-acp-client = { path = "crates/acp-client" }
 open-agent-sdk = { path = "crates/open-agent-sdk" }
 aqbot-gateway = { path = "crates/gateway" }
+aqbot-process = { path = "crates/process" }
 tokio = { workspace = true, features = ["test-util"] }
 uuid = { workspace = true }
 sea-orm = { workspace = true }

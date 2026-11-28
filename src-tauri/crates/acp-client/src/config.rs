@@ -14,7 +14,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
-use std::process::Command;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -674,7 +673,7 @@ fn configured_command_is_available(command: &str, env: &HashMap<String, String>)
     let mut process_env = env.clone();
     crate::shell_path::inject_shell_path(&mut process_env, crate::shell_path::get_shell_path());
     let which = if cfg!(windows) { "where" } else { "which" };
-    Command::new(which)
+    aqbot_process::std_command(which)
         .arg(command)
         .envs(process_env)
         .output()

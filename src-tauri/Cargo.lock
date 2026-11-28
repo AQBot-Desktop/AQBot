@@ -256,6 +256,7 @@ dependencies = [
  "aqbot-agent",
  "aqbot-core",
  "aqbot-gateway",
+ "aqbot-process",
  "aqbot-providers",
  "async-trait",
  "atspi",
@@ -324,6 +325,7 @@ version = "0.1.0"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
+ "aqbot-process",
  "async-trait",
  "chrono",
  "dirs 5.0.1",
@@ -369,6 +371,7 @@ dependencies = [
  "aes-gcm",
  "anyhow",
  "aqbot-migration",
+ "aqbot-process",
  "async-trait",
  "aws-config",
  "aws-credential-types",
@@ -377,6 +380,7 @@ dependencies = [
  "chrono",
  "dirs 5.0.1",
  "futures",
+ "gethostname",
  "hex",
  "libsqlite3-sys",
  "litchi",
@@ -398,7 +402,6 @@ dependencies = [
  "unicode-normalization",
  "urlencoding",
  "uuid",
- "windows-sys 0.59.0",
  "zip 2.4.2",
 ]
 
@@ -430,6 +433,13 @@ version = "0.0.1"
 dependencies = [
  "async-trait",
  "sea-orm-migration",
+ "tokio",
+]
+
+[[package]]
+name = "aqbot-process"
+version = "0.1.0"
+dependencies = [
  "tokio",
 ]
 

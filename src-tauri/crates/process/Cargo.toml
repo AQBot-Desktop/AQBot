@@ -1,0 +1,8 @@
+[package]
+name = "aqbot-process"
+version = "0.1.0"
+edition = "2021"
+description = "Child-process helpers that keep AQBot's GUI free of console windows"
+
+[dependencies]
+tokio = { workspace = true }

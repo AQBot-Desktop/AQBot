@@ -689,14 +689,24 @@ where
 
 // === Internal Helpers ===
 
+/// Resolve the local hostname via the OS API instead of spawning the
+/// `hostname` executable, which flashes a console window on Windows.
+/// The value is identical to what `hostname` prints, so backup filenames
+/// and per-host retention grouping stay compatible with existing backups.
 fn get_hostname() -> String {
-    std::process::Command::new("hostname")
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "unknown".to_string())
+    static HOSTNAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    HOSTNAME
+        .get_or_init(|| normalize_hostname(&gethostname::gethostname().to_string_lossy()))
+        .clone()
+}
+
+fn normalize_hostname(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        "unknown".to_string()
+    } else {
+        trimmed.to_string()
+    }
 }
 
 fn add_directory_to_zip<W: Write + std::io::Seek>(
@@ -873,6 +883,20 @@ fn url_decode(s: &str) -> String {
 mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn normalize_hostname_trims_and_falls_back_to_unknown() {
+        assert_eq!(normalize_hostname("  my-pc\r\n"), "my-pc");
+        assert_eq!(normalize_hostname(" \n"), "unknown");
+    }
+
+    #[test]
+    fn backup_filename_round_trips_hostname_without_spawning_process() {
+        let hostname = get_hostname();
+        assert!(!hostname.is_empty());
+        let filename = generate_backup_filename();
+        assert_eq!(parse_hostname_from_filename(&filename), hostname);
+    }
 
     #[tokio::test]
     async fn run_after_directory_ready_checks_before_action() {

@@ -11,7 +11,7 @@ pub struct AcpGitInfo {
 }
 
 fn git_output(cwd: &std::path::Path, args: &[&str]) -> Result<String, String> {
-    let output = std::process::Command::new("git")
+    let output = aqbot_process::std_command("git")
         .args(args)
         .current_dir(cwd)
         .output()
@@ -131,7 +131,7 @@ pub async fn acp_git_info(
     let cwd = PathBuf::from(&project.root_path);
 
     // Not a git repo → soft empty result
-    let is_repo = std::process::Command::new("git")
+    let is_repo = aqbot_process::std_command("git")
         .args(["rev-parse", "--is-inside-work-tree"])
         .current_dir(&cwd)
         .output()
