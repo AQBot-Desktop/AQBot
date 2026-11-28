@@ -44,6 +44,15 @@ const DEFAULT_ENDPOINTS: Record<string, string> = {
   keenable: 'https://api.keenable.ai/v1/search',
 };
 
+/** Provider types that work without an API key (falling back to a free public endpoint). */
+const API_KEY_OPTIONAL_TYPES = new Set<string>(['keenable']);
+
+function apiKeyPlaceholderKey(providerType: string | undefined): string {
+  return providerType && API_KEY_OPTIONAL_TYPES.has(providerType)
+    ? 'settings.searchProviders.apiKeyOptionalPublic'
+    : 'settings.searchProviders.apiKeyPlaceholder';
+}
+
 // ── Left Sidebar: Provider List ───────────────────────────
 
 function SearchProviderList({
@@ -241,7 +250,7 @@ function SearchProviderDetail({
           value={apiKeyInput}
           onChange={(e) => setApiKeyInput(e.target.value)}
           onBlur={handleApiKeyBlur}
-          placeholder={provider.hasApiKey ? t('settings.searchProviders.apiKeySet') : t('settings.searchProviders.apiKeyPlaceholder')}
+          placeholder={provider.hasApiKey ? t('settings.searchProviders.apiKeySet') : t(apiKeyPlaceholderKey(provider.providerType))}
           style={{ width: 280 }}
         />
       </div>
@@ -289,6 +298,8 @@ export default function SearchProviderSettings() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
+  const formProviderType: string | undefined = Form.useWatch('provider_type', form);
+  const apiKeyOptional = !!formProviderType && API_KEY_OPTIONAL_TYPES.has(formProviderType);
 
   useEffect(() => {
     void ensureProvidersLoaded();
@@ -315,7 +326,7 @@ export default function SearchProviderSettings() {
         name: values.name,
         providerType: values.provider_type,
         endpoint: DEFAULT_ENDPOINTS[values.provider_type] ?? undefined,
-        apiKey: values.api_key,
+        apiKey: values.api_key?.trim() || undefined,
         resultLimit: values.result_limit ?? 10,
         timeoutMs: values.timeout_ms ?? 5000,
       };
@@ -381,9 +392,9 @@ export default function SearchProviderSettings() {
           <Form.Item
             name="api_key"
             label={t('settings.apiKey')}
-            rules={[{ required: true, message: t('settings.searchProviders.apiKeyPlaceholder') }]}
+            rules={[{ required: !apiKeyOptional, whitespace: true, message: t('settings.searchProviders.apiKeyPlaceholder') }]}
           >
-            <Input.Password placeholder={t('settings.searchProviders.apiKeyPlaceholder')} />
+            <Input.Password placeholder={t(apiKeyPlaceholderKey(formProviderType))} />
           </Form.Item>
           <Form.Item name="result_limit" label={t('settings.searchProviders.resultLimit')} initialValue={10}>
             <InputNumber min={1} max={50} />

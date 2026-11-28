@@ -1321,6 +1321,7 @@
       "results": "건",
       "apiKeySet": "설정됨. 비워두면 유지됩니다",
       "apiKeyPlaceholder": "API 키를 입력하세요",
+      "apiKeyOptionalPublic": "선택 사항. 비워두면 무료 공개 엔드포인트를 사용합니다",
       "deleteConfirm": "이 검색 공급자를 삭제하시겠습니까?"
     },
     "mcpServers": {

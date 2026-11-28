@@ -1321,6 +1321,7 @@
       "results": "件",
       "apiKeySet": "設定済み。空白のままにすると変更なし",
       "apiKeyPlaceholder": "APIキーを入力",
+      "apiKeyOptionalPublic": "任意。空欄の場合は無料の公開エンドポイントを使用します",
       "deleteConfirm": "この検索プロバイダーを削除しますか？"
     },
     "mcpServers": {

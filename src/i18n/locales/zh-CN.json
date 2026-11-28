@@ -1357,6 +1357,7 @@
       "results": "条结果",
       "apiKeySet": "已设置，留空保持不变",
       "apiKeyPlaceholder": "请输入 API Key",
+      "apiKeyOptionalPublic": "可选，留空则使用免费公共端点",
       "deleteConfirm": "确定删除此搜索提供商？"
     },
     "mcpServers": {

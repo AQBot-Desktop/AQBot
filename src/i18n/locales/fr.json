@@ -1321,6 +1321,7 @@
       "results": "résultats",
       "apiKeySet": "Déjà défini, laisser vide pour conserver",
       "apiKeyPlaceholder": "Saisir la clé API",
+      "apiKeyOptionalPublic": "Facultatif, laisser vide pour utiliser le point de terminaison public gratuit",
       "deleteConfirm": "Supprimer ce fournisseur de recherche ?"
     },
     "mcpServers": {

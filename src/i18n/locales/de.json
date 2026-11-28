@@ -1321,6 +1321,7 @@
       "results": "Ergebnisse",
       "apiKeySet": "Bereits festgelegt, leer lassen zum Beibehalten",
       "apiKeyPlaceholder": "API-Schlüssel eingeben",
+      "apiKeyOptionalPublic": "Optional, leer lassen, um den kostenlosen öffentlichen Endpunkt zu nutzen",
       "deleteConfirm": "Diesen Suchanbieter löschen?"
     },
     "mcpServers": {

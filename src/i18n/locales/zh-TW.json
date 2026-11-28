@@ -1332,6 +1332,7 @@
       "results": "筆結果",
       "apiKeySet": "已設定，留空保持不變",
       "apiKeyPlaceholder": "請輸入 API Key",
+      "apiKeyOptionalPublic": "選填，留空則使用免費公共端點",
       "deleteConfirm": "確定刪除此搜尋供應商？"
     },
     "mcpServers": {

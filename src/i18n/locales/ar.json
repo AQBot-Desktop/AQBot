@@ -1321,6 +1321,7 @@
       "results": "نتائج",
       "apiKeySet": "تم التعيين، اتركه فارغاً للإبقاء عليه",
       "apiKeyPlaceholder": "أدخل مفتاح API",
+      "apiKeyOptionalPublic": "اختياري، اتركه فارغاً لاستخدام نقطة النهاية العامة المجانية",
       "deleteConfirm": "حذف مزوّد البحث هذا؟"
     },
     "mcpServers": {

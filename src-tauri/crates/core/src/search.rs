@@ -46,7 +46,7 @@ pub fn default_endpoint(provider_type: &str) -> &'static str {
         "zhipu" => "https://open.bigmodel.cn/api/paas/v4/web_search",
         "bocha" => "https://api.bochaai.com/v1/web-search",
         "exa" => "https://api.exa.ai/search",
-        "keenable" => "https://api.keenable.ai/v1/search",
+        "keenable" => KEENABLE_KEYED_ENDPOINT,
         _ => "",
     }
 }
@@ -228,7 +228,23 @@ struct KeenableResult {
     snippet: Option<String>,
 }
 
+const KEENABLE_KEYED_ENDPOINT: &str = "https://api.keenable.ai/v1/search";
+const KEENABLE_PUBLIC_ENDPOINT: &str = "https://api.keenable.ai/v1/search/public";
 const KEENABLE_SNIPPET_MAX_CHARS: usize = 2000;
+
+/// Picks the request URL. The default keyed endpoint requires a key, so an
+/// empty key falls back to the free public endpoint; custom endpoints are kept.
+fn keenable_endpoint<'a>(endpoint: Option<&'a str>, api_key: &str) -> &'a str {
+    let keyless = api_key.trim().is_empty();
+    match endpoint.map(str::trim).filter(|e| !e.is_empty()) {
+        Some(e) if keyless && e.trim_end_matches('/') == KEENABLE_KEYED_ENDPOINT => {
+            KEENABLE_PUBLIC_ENDPOINT
+        }
+        Some(e) => e,
+        None if keyless => KEENABLE_PUBLIC_ENDPOINT,
+        None => KEENABLE_KEYED_ENDPOINT,
+    }
+}
 
 fn keenable_content(description: Option<String>, snippet: Option<String>) -> String {
     match description.filter(|d| !d.trim().is_empty()) {
@@ -254,15 +270,7 @@ async fn search_keenable(
     timeout_ms: i32,
 ) -> Result<Vec<SearchResult>> {
     let api_key = api_key.trim();
-    const KEYED: &str = "https://api.keenable.ai/v1/search";
-    const PUBLIC: &str = "https://api.keenable.ai/v1/search/public";
-    let url = match endpoint.map(str::trim).filter(|e| !e.is_empty()) {
-        // The default keyed endpoint needs a key; without one use the free public endpoint.
-        Some(e) if e.trim_end_matches('/') == KEYED && api_key.is_empty() => PUBLIC,
-        Some(e) => e,
-        None if api_key.is_empty() => PUBLIC,
-        None => KEYED,
-    };
+    let url = keenable_endpoint(endpoint, api_key);
 
     let client = Client::builder()
         .timeout(std::time::Duration::from_millis(timeout_ms as u64))
@@ -662,5 +670,52 @@ mod tests {
 
         assert_eq!(exa_result_content(&summary), "summary content");
         assert_eq!(exa_result_content(&text), "text content");
+    }
+
+    #[test]
+    fn keenable_endpoint_uses_public_without_key() {
+        assert_eq!(keenable_endpoint(None, ""), KEENABLE_PUBLIC_ENDPOINT);
+        assert_eq!(keenable_endpoint(Some("  "), " "), KEENABLE_PUBLIC_ENDPOINT);
+        assert_eq!(
+            keenable_endpoint(Some("https://api.keenable.ai/v1/search/"), ""),
+            KEENABLE_PUBLIC_ENDPOINT
+        );
+    }
+
+    #[test]
+    fn keenable_endpoint_keeps_keyed_and_custom() {
+        assert_eq!(keenable_endpoint(None, "key"), KEENABLE_KEYED_ENDPOINT);
+        assert_eq!(
+            keenable_endpoint(Some(KEENABLE_KEYED_ENDPOINT), "key"),
+            KEENABLE_KEYED_ENDPOINT
+        );
+        assert_eq!(
+            keenable_endpoint(Some(" https://proxy.example.com/search "), ""),
+            "https://proxy.example.com/search"
+        );
+    }
+
+    #[test]
+    fn keenable_content_prefers_description() {
+        assert_eq!(
+            keenable_content(Some("desc".into()), Some("snippet".into())),
+            "desc"
+        );
+        assert_eq!(
+            keenable_content(Some("  ".into()), Some("snippet".into())),
+            "snippet"
+        );
+        assert_eq!(keenable_content(None, None), "");
+    }
+
+    #[test]
+    fn keenable_content_truncates_long_snippet_by_chars() {
+        let long = "字".repeat(KEENABLE_SNIPPET_MAX_CHARS + 10);
+        let content = keenable_content(None, Some(long));
+        assert_eq!(content.chars().count(), KEENABLE_SNIPPET_MAX_CHARS + 1);
+        assert!(content.ends_with('…'));
+
+        let exact = "a".repeat(KEENABLE_SNIPPET_MAX_CHARS);
+        assert_eq!(keenable_content(None, Some(exact.clone())), exact);
     }
 }

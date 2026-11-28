@@ -1321,6 +1321,7 @@
       "results": "परिणाम",
       "apiKeySet": "पहले से सेट, खाली छोड़ें तो वही रहेगा",
       "apiKeyPlaceholder": "API कुंजी दर्ज करें",
+      "apiKeyOptionalPublic": "वैकल्पिक, मुफ़्त सार्वजनिक एंडपॉइंट उपयोग करने के लिए खाली छोड़ें",
       "deleteConfirm": "यह खोज प्रदाता हटाएँ?"
     },
     "mcpServers": {

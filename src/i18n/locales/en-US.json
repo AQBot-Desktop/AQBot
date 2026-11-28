@@ -1357,6 +1357,7 @@
       "results": "results",
       "apiKeySet": "Already set, leave blank to keep",
       "apiKeyPlaceholder": "Enter API Key",
+      "apiKeyOptionalPublic": "Optional, leave blank to use the free public endpoint",
       "deleteConfirm": "Delete this search provider?"
     },
     "mcpServers": {
