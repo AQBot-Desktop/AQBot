@@ -3,11 +3,51 @@
 use std::collections::HashMap;
 #[cfg(unix)]
 use std::collections::HashSet;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
-pub(crate) fn get_shell_path() -> &'static str {
-    static SHELL_PATH: OnceLock<String> = OnceLock::new();
-    SHELL_PATH.get_or_init(|| resolve_login_shell_path().unwrap_or_default())
+struct CachedShellPath {
+    path: String,
+    resolved_at: Instant,
+}
+
+fn shell_path_cache() -> MutexGuard<'static, Option<CachedShellPath>> {
+    static CACHE: Mutex<Option<CachedShellPath>> = Mutex::new(None);
+    CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// The login-shell PATH, resolved once and cached until [`refresh_shell_path`].
+pub(crate) fn get_shell_path() -> String {
+    if let Some(cached) = shell_path_cache().as_ref() {
+        return cached.path.clone();
+    }
+    store_shell_path(resolve_login_shell_path().unwrap_or_default())
+}
+
+/// Re-read the login-shell PATH unless the cached value is younger than
+/// `min_age`.
+///
+/// Agent CLIs are often installed while AQBot is running, and their installers
+/// append to the shell profile. Call this before user-initiated lookups (adding
+/// or probing an Agent, or a launch whose command is missing) so a fresh
+/// install is visible without restarting the app.
+pub(crate) fn refresh_shell_path(min_age: Duration) -> String {
+    if let Some(cached) = shell_path_cache().as_ref() {
+        if cached.resolved_at.elapsed() < min_age {
+            return cached.path.clone();
+        }
+    }
+    store_shell_path(resolve_login_shell_path().unwrap_or_default())
+}
+
+fn store_shell_path(path: String) -> String {
+    *shell_path_cache() = Some(CachedShellPath {
+        path: path.clone(),
+        resolved_at: Instant::now(),
+    });
+    path
 }
 
 pub(crate) fn inject_shell_path(env: &mut HashMap<String, String>, shell_path: &str) {

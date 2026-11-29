@@ -666,37 +666,28 @@ pub fn remove_agent(file: &mut AcpAgentsFile, agent_id: &str) -> bool {
     }
 }
 
-fn configured_command_is_available(command: &str, env: &HashMap<String, String>) -> bool {
-    if command.contains('/') || command.contains('\\') {
-        return Path::new(command).is_file();
-    }
-    let mut process_env = env.clone();
-    crate::shell_path::inject_shell_path(&mut process_env, crate::shell_path::get_shell_path());
-    let which = if cfg!(windows) { "where" } else { "which" };
-    aqbot_process::std_command(which)
-        .arg(command)
-        .envs(process_env)
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
-}
-
 /// Lightweight availability probe (does not start full ACP session).
+///
+/// Uses the same lookup as the process launch, so "available" means the
+/// command will actually be found when the Agent starts.
 pub fn probe_agent(agent: &ConfiguredAgent) -> AgentProbeResult {
     let cmd_display = format!("{} {}", agent.command, agent.args.join(" "));
-    let available = configured_command_is_available(&agent.command, &agent.env);
-    let message = if available {
-        format!("Found `{}`", agent.command)
-    } else {
-        format!(
+    let resolved = crate::command_resolve::resolve_for_env(
+        &agent.command,
+        &agent.env,
+        &crate::shell_path::get_shell_path(),
+    );
+    let message = match &resolved {
+        Some(path) => format!("Found `{}` at `{}`", agent.command, path.display()),
+        None => format!(
             "Configured command `{}` is not available and will not fall back to the Registry or an installer.",
             agent.command
-        )
+        ),
     };
 
     AgentProbeResult {
         agent_id: agent.id.clone(),
-        available,
+        available: resolved.is_some(),
         command: cmd_display.trim().to_string(),
         message,
     }

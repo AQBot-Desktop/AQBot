@@ -338,6 +338,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "system-configuration",
+ "tempfile",
  "thiserror 2.0.18",
  "tokio",
  "toml 0.8.2",
@@ -440,6 +441,7 @@ dependencies = [
 name = "aqbot-process"
 version = "0.1.0"
 dependencies = [
+ "tempfile",
  "tokio",
 ]
 

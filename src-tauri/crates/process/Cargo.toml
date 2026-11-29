@@ -6,3 +6,6 @@ description = "Child-process helpers that keep AQBot's GUI free of console windo
 
 [dependencies]
 tokio = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

@@ -11,7 +11,9 @@ use rmcp::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(unix)]
+use std::collections::HashSet;
 #[cfg(windows)]
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -308,29 +310,24 @@ fn windows_stdio_command_attempts_for_env(
         return Vec::new();
     };
 
-    let extensions = windows_path_extensions(env, command);
-    path_value
+    let dirs = path_value
         .split(';')
         .map(str::trim)
         .filter(|segment| !segment.is_empty())
-        .flat_map(|dir| {
-            extensions.iter().map(move |ext| {
-                PathBuf::from(dir)
-                    .join(format!("{command}{ext}"))
-                    .to_string_lossy()
-                    .to_string()
-            })
-        })
-        .collect()
+        .map(PathBuf::from);
+    aqbot_process::command_path::windows_command_candidates(
+        command,
+        dirs,
+        env_get_ignore_ascii_case(env, "PATHEXT"),
+    )
+    .into_iter()
+    .map(|candidate| candidate.to_string_lossy().to_string())
+    .collect()
 }
 
 #[cfg(windows)]
 fn should_resolve_windows_stdio_command(command: &str) -> bool {
-    if command.trim().is_empty() || command.contains('/') || command.contains('\\') {
-        return false;
-    }
-
-    Path::new(command).extension().is_none()
+    aqbot_process::command_path::is_bare_windows_command(command)
 }
 
 #[cfg(windows)]
@@ -345,38 +342,6 @@ fn effective_windows_path(env: &HashMap<String, String>) -> Option<String> {
                 Some(shell_path.to_string())
             }
         })
-}
-
-#[cfg(windows)]
-fn windows_path_extensions(env: &HashMap<String, String>, command: &str) -> Vec<String> {
-    let mut extensions = Vec::new();
-    let mut seen = HashSet::new();
-    let command_lower = command.to_ascii_lowercase();
-
-    if command_lower == "npx" || command_lower == "npm" {
-        push_windows_extension(&mut extensions, &mut seen, ".cmd");
-    }
-
-    let raw = env_get_ignore_ascii_case(env, "PATHEXT").unwrap_or(".COM;.EXE;.BAT;.CMD");
-    for ext in raw.split(';') {
-        push_windows_extension(&mut extensions, &mut seen, ext);
-    }
-
-    extensions
-}
-
-#[cfg(windows)]
-fn push_windows_extension(extensions: &mut Vec<String>, seen: &mut HashSet<String>, ext: &str) {
-    let mut normalized = ext.trim().to_ascii_lowercase();
-    if normalized.is_empty() {
-        return;
-    }
-    if !normalized.starts_with('.') {
-        normalized.insert(0, '.');
-    }
-    if seen.insert(normalized.clone()) {
-        extensions.push(normalized);
-    }
 }
 
 fn spawn_mcp_stdio_error(

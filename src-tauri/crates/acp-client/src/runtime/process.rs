@@ -240,17 +240,33 @@ fn summarize_agent_spawn_error(raw: &str, command: &str) -> String {
     }
 }
 
+/// Prepare the launch the process actually runs: inject the login-shell PATH
+/// and resolve a bare command to an absolute executable. Resolution matters on
+/// Windows, where `Command` only appends `.exe` and would miss npm's `.cmd`
+/// launchers (`npx.cmd`, `pi-acp.cmd`, …).
 fn configured_agent_for_process_with_path(
     agent: &ConfiguredAgent,
     shell_path: &str,
 ) -> ConfiguredAgent {
     let mut configured = agent.clone();
     crate::shell_path::inject_shell_path(&mut configured.env, shell_path);
+    if let Some(resolved) =
+        crate::command_resolve::resolve_for_env(&configured.command, &configured.env, shell_path)
+    {
+        configured.command = resolved.to_string_lossy().into_owned();
+    }
     configured
 }
 
 fn configured_agent_for_process(agent: &ConfiguredAgent) -> ConfiguredAgent {
-    configured_agent_for_process_with_path(agent, crate::shell_path::get_shell_path())
+    let configured =
+        configured_agent_for_process_with_path(agent, &crate::shell_path::get_shell_path());
+    if configured.command != agent.command || agent.command.contains(['/', '\\']) {
+        return configured;
+    }
+    // A bare command that is not on the cached PATH may have been installed
+    // after AQBot started; re-read the login-shell PATH once before spawning.
+    configured_agent_for_process_with_path(agent, &crate::command_resolve::refreshed_shell_path())
 }
 
 fn build_acp_agent(agent: &ConfiguredAgent) -> AcpAgent {

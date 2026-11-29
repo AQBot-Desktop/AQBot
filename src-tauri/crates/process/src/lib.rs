@@ -13,6 +13,8 @@
 
 use std::ffi::OsStr;
 
+pub mod command_path;
+
 /// `CREATE_NO_WINDOW` process creation flag from `winbase.h`.
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;

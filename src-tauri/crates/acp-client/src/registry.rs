@@ -182,49 +182,7 @@ pub(crate) fn current_platform_key() -> String {
     format!("{os_part}-{arch_part}")
 }
 
-/// Resolve a CLI to an absolute path when possible.
-/// GUI apps often lack shell-augmented PATH entries like `~/.grok/bin` or nvm,
-/// so also probe well-known install locations for common agent CLIs.
-pub(crate) fn resolve_command_path(cmd: &str) -> Option<String> {
-    // Already absolute / relative with separator
-    if cmd.contains('/') || cmd.contains('\\') {
-        let p = PathBuf::from(cmd);
-        if p.is_file() {
-            return Some(cmd.to_string());
-        }
-    }
-
-    let which = if cfg!(windows) { "where" } else { "which" };
-    if let Ok(output) = aqbot_process::std_command(which).arg(cmd).output() {
-        if output.status.success() {
-            if let Ok(stdout) = String::from_utf8(output.stdout) {
-                if let Some(line) = stdout.lines().next() {
-                    let line = line.trim();
-                    if !line.is_empty() {
-                        return Some(line.to_string());
-                    }
-                }
-            }
-        }
-    }
-
-    // Well-known install dirs (macOS/Linux) when GUI PATH is minimal.
-    if let Some(home) = dirs::home_dir().or_else(|| std::env::var_os("HOME").map(PathBuf::from)) {
-        let candidates = [
-            home.join(".grok/bin").join(cmd),
-            home.join(".local/bin").join(cmd),
-            home.join(".cargo/bin").join(cmd),
-            PathBuf::from("/opt/homebrew/bin").join(cmd),
-            PathBuf::from("/usr/local/bin").join(cmd),
-        ];
-        for c in candidates {
-            if c.is_file() {
-                return Some(c.to_string_lossy().to_string());
-            }
-        }
-    }
-    None
-}
+pub(crate) use crate::command_resolve::resolve_command_path;
 
 fn is_valid_npm_package_name(package: &str) -> bool {
     let valid_segment = |segment: &str| {
@@ -281,13 +239,14 @@ pub(crate) fn configured_npx_cache_dir(_env: &HashMap<String, String>) -> Option
     None
 }
 
-#[cfg(unix)]
-fn read_json_file(path: &Path) -> Option<serde_json::Value> {
+pub(crate) fn read_json_file(path: &Path) -> Option<serde_json::Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-#[cfg(unix)]
-fn select_npm_bin(manifest: &serde_json::Value, package: &str) -> Option<(String, String)> {
+pub(crate) fn select_npm_bin(
+    manifest: &serde_json::Value,
+    package: &str,
+) -> Option<(String, String)> {
     let bins = manifest.get("bin")?.as_object()?;
     let package_bin = package.rsplit('/').next()?;
     if let Some(target) = bins.get(package_bin).and_then(|value| value.as_str()) {
@@ -597,7 +556,13 @@ fn resolve_launch_with_npx_cache(
         if let Some(launch) = resolve_installed_npx_trampoline(npx, resolve_command_path) {
             return Some(launch);
         }
-        return Some(resolve_npx_launch(npx, npx_cache));
+        let launch = resolve_npx_launch(npx, npx_cache);
+        if launch.kind == "npx" {
+            if let Some(global) = crate::npm_global::resolve_default_global_npm_bin(npx) {
+                return Some(global);
+            }
+        }
+        return Some(launch);
     }
 
     if let Some(uvx) = &dist.uvx {

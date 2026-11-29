@@ -4,7 +4,9 @@
 //! - Config: `~/.aqbot/acp/agents.toml`
 //! - Runtime: spawn external ACP agents over stdio via `agent-client-protocol`
 
+mod command_resolve;
 pub mod config;
+mod npm_global;
 pub mod paths;
 pub mod proxy;
 pub mod registry;
@@ -13,6 +15,7 @@ pub mod runtime;
 mod shell_path;
 pub mod types;
 
+pub use command_resolve::refresh_shell_path;
 pub use config::{
     AcpAgentsFile, AcpGeneralConfig, ConfiguredAgent, QuarantinedConfiguredAgent,
     RegistryAddPreview,

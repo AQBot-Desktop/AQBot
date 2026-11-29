@@ -307,13 +307,29 @@ pub fn plan_registry_launch(agent: &RegistryAgent) -> RegistryLaunchPlan {
         .as_ref()
         .and_then(|distribution| distribution.npx.as_ref())
         .and_then(|npx| configured_npx_cache_dir(&npx.env));
-    plan_registry_launch_with(agent, resolve_command_path, npx_cache.as_deref())
+    plan_registry_launch_with_global_npm(
+        agent,
+        resolve_command_path,
+        npx_cache.as_deref(),
+        crate::npm_global::resolve_default_global_npm_bin,
+    )
 }
 
 pub fn plan_registry_launch_with(
     agent: &RegistryAgent,
     resolve_command: impl Fn(&str) -> Option<String>,
     npx_cache: Option<&Path>,
+) -> RegistryLaunchPlan {
+    plan_registry_launch_with_global_npm(agent, resolve_command, npx_cache, |_| None)
+}
+
+/// Plan a Registry launch; `resolve_global_npm` finds a globally installed npm
+/// package for npx distributions (injected so tests stay hermetic).
+pub(crate) fn plan_registry_launch_with_global_npm(
+    agent: &RegistryAgent,
+    resolve_command: impl Fn(&str) -> Option<String>,
+    npx_cache: Option<&Path>,
+    resolve_global_npm: impl Fn(&NpxDist) -> Option<ResolvedLaunch>,
 ) -> RegistryLaunchPlan {
     let catalog_version = agent.version.clone();
     if let Some(reason) = agent
@@ -379,6 +395,15 @@ pub fn plan_registry_launch_with(
                     catalog_version,
                 );
             }
+        }
+        if let Some(launch) = resolve_global_npm(npx) {
+            return from_launch(
+                RegistryPlanOutcome::ReuseLocal,
+                launch,
+                "local",
+                npx_version(npx).or_else(|| catalog_version.clone()),
+                catalog_version,
+            );
         }
         if let Some(version) = npx_version(npx) {
             let launch = npx_installer_launch(npx);
@@ -583,6 +608,51 @@ mod tests {
         let token = issue_approval_token("grok-build", &plan);
         consume_approval_token("grok-build", &plan, &token).expect("first consume");
         consume_approval_token("grok-build", &plan, &token).expect_err("token cannot be reused");
+    }
+
+    #[test]
+    fn globally_installed_npx_package_is_reused_without_installer() {
+        let registry: RegistryFile = load_builtin_registry().expect("builtin");
+        let agent = find_registry_agent(&registry, "pi-acp").expect("pi-acp");
+        let plan = plan_registry_launch_with_global_npm(
+            agent,
+            |_| None,
+            None,
+            |npx| {
+                assert_eq!(npx.package, "pi-acp@0.0.33");
+                Some(ResolvedLaunch {
+                    command: "/global/bin/pi-acp".into(),
+                    args: npx.args.clone(),
+                    env: HashMap::new(),
+                    kind: "binary".into(),
+                })
+            },
+        );
+        assert_eq!(plan.outcome, RegistryPlanOutcome::ReuseLocal);
+        assert_eq!(plan.command, "/global/bin/pi-acp");
+        assert_eq!(plan.source, "local");
+        assert!(plan.installer_kind.is_none());
+
+        let without_global = plan_registry_launch_with(agent, |_| None, None);
+        assert_eq!(without_global.outcome, RegistryPlanOutcome::InstallRequired);
+    }
+
+    #[test]
+    fn binary_agent_installed_in_a_well_known_dir_is_reused() {
+        let registry: RegistryFile = load_builtin_registry().expect("builtin");
+        let agent = find_registry_agent(&registry, "opencode").expect("opencode");
+        let plan = plan_registry_launch_with(
+            agent,
+            |command| {
+                command
+                    .starts_with("opencode")
+                    .then(|| "/home/user/.opencode/bin/opencode".into())
+            },
+            None,
+        );
+        assert_eq!(plan.outcome, RegistryPlanOutcome::ReuseLocal);
+        assert_eq!(plan.command, "/home/user/.opencode/bin/opencode");
+        assert_eq!(plan.args, ["acp"]);
     }
 
     #[test]

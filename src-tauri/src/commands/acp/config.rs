@@ -2,6 +2,14 @@
 
 // ---------- Registry & config ----------
 
+/// Re-read the login-shell PATH before a user-initiated lookup so an Agent CLI
+/// installed while AQBot is running is found without restarting the app.
+async fn refresh_acp_command_search_path() {
+    if let Err(error) = tokio::task::spawn_blocking(aqbot_acp_client::refresh_shell_path).await {
+        tracing::warn!(%error, "failed to refresh login-shell PATH for ACP lookups");
+    }
+}
+
 #[tauri::command]
 pub async fn acp_get_registry() -> Result<RegistryFile, String> {
     load_registry().map_err(|e| e.to_string())
@@ -68,6 +76,7 @@ pub async fn acp_save_general(general: AcpGeneralConfig) -> Result<AcpAgentsFile
 
 #[tauri::command]
 pub async fn acp_preview_registry_agent(agent_id: String) -> Result<RegistryAddPreview, String> {
+    refresh_acp_command_search_path().await;
     let _guard = config_lock().lock().await;
     let file = load_agents_file().map_err(|e| e.to_string())?;
     if let Some(existing) = file
@@ -229,6 +238,7 @@ pub async fn acp_probe_agent(
     state: State<'_, AppState>,
     agent_id: String,
 ) -> Result<AgentProbeResult, String> {
+    refresh_acp_command_search_path().await;
     let file = load_agents_file().map_err(|e| e.to_string())?;
     let agent = file
         .agents
@@ -243,6 +253,7 @@ pub async fn acp_probe_agent(
 
 #[tauri::command]
 pub async fn acp_probe_all(state: State<'_, AppState>) -> Result<Vec<AgentProbeResult>, String> {
+    refresh_acp_command_search_path().await;
     let file = load_agents_file().map_err(|e| e.to_string())?;
     let proxy = load_process_proxy_settings(&state).await?;
     let agents = file
