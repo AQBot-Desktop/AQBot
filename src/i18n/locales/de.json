@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "Steuert nur, wann der Katalog geladen wird. Hinzugefügte Agents behalten ihre Startkonfiguration.",
       "registryRefreshOnStart": "Beim Start aktualisieren",
       "registryRefreshManual": "Nur manuell aktualisieren",
-      "registryRefreshNever": "Nicht automatisch aktualisieren"
+      "registryRefreshNever": "Nicht automatisch aktualisieren",
+      "probeAvailable": "Verfügbar",
+      "probeUnavailable": "Befehl nicht gefunden",
+      "probeAvailableTooltip": "Startet mit: {{path}}",
+      "probeUnavailableTooltip": "{{command}} wurde weder im PATH noch in üblichen Installationsverzeichnissen gefunden. Prüfen Sie, ob es installiert ist, oder geben Sie den vollständigen Pfad zur ausführbaren Datei an.",
+      "probeAction": "Befehl prüfen",
+      "savedButUnavailable": "Gespeichert, aber der Befehl {{command}} wurde nicht gefunden, daher kann der Agent nicht starten. Prüfen Sie, ob er installiert ist, oder geben Sie den vollständigen Pfad zur ausführbaren Datei an.",
+      "commandHint": "Geben Sie als Befehl den Namen oder vollständigen Pfad der ausführbaren Datei an und die Argumente separat. Beispiele: Befehl opencode mit Argument acp oder Befehl pi-acp (pi muss installiert sein)."
     },
     "clearShortcut": "Verknüpfung löschen (deaktiviert, bis sie neu zugewiesen wird)",
     "shortcutDisabled": "Nicht festgelegt",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} ist ausgeschaltet",
     "modelConfig": "Modelleinstellungen",
     "noModelConfig": "Keine Modelleinstellungen",
-    "preparingConversation": "Gespräch vorbereiten…"
+    "preparingConversation": "Gespräch vorbereiten…",
+    "agentStartupTimeoutHint": "Der Agent wurde gestartet, hat aber nicht auf den ACP-Handshake reagiert. Prüfen Sie, ob der Befehl im ACP-Modus läuft: opencode benötigt z. B. das Argument acp, und statt pi muss pi-acp verwendet werden.",
+    "agentCommandNotFoundHint": "Der Agent-Befehl wurde nicht gefunden. Prüfen Sie, ob er installiert ist, oder geben Sie in den Einstellungen den vollständigen Pfad zur ausführbaren Datei an."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "Die Benutzernachricht zur erneuten Generierung wurde nicht gefunden",

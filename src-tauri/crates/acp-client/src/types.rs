@@ -44,5 +44,8 @@ pub struct AgentProbeResult {
     pub agent_id: String,
     pub available: bool,
     pub command: String,
+    /// Absolute executable the launch resolves to, when found.
+    #[serde(default)]
+    pub resolved_path: Option<String>,
     pub message: String,
 }

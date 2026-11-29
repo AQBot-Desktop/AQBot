@@ -751,6 +751,46 @@ mod tests {
         assert!(agent.env.is_empty(), "runtime PATH must not be persisted");
     }
 
+    #[tokio::test]
+    async fn startup_watchdog_reports_agent_output_when_handshake_never_finishes() {
+        let output = crate::startup_output::StartupOutput::default();
+        output.record(
+            "Usage: opencode [command]",
+            agent_client_protocol::LineDirection::Stdout,
+        );
+        let (ready_tx, ready_rx) = watch::channel(ReadyState::Starting);
+        spawn_startup_watchdog(
+            ready_tx.clone(),
+            ready_rx.clone(),
+            output,
+            Duration::from_millis(20),
+        );
+
+        let error = wait_until_ready(ready_rx)
+            .await
+            .expect_err("handshake must time out");
+        let message = error.to_string();
+        assert!(message.starts_with(crate::startup_output::STARTUP_TIMEOUT_MARKER));
+        assert!(message.contains("Usage: opencode [command]"));
+        drop(ready_tx);
+    }
+
+    #[tokio::test]
+    async fn startup_watchdog_leaves_a_ready_agent_alone() {
+        let (ready_tx, ready_rx) = watch::channel(ReadyState::Starting);
+        spawn_startup_watchdog(
+            ready_tx.clone(),
+            ready_rx.clone(),
+            crate::startup_output::StartupOutput::default(),
+            Duration::from_millis(20),
+        );
+        ready_tx.send(ReadyState::Ready).expect("ready");
+        tokio::time::sleep(Duration::from_millis(60)).await;
+
+        assert!(matches!(*ready_rx.borrow(), ReadyState::Ready));
+        wait_until_ready(ready_rx).await.expect("ready agent");
+    }
+
     #[test]
     fn structured_dependency_errors_are_sanitized_without_unwrapping_business_data() {
         let raw = concat!(

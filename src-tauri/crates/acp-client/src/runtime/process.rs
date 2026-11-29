@@ -92,7 +92,10 @@ async fn unregister_live_route(live: &LiveSession) {
 }
 
 async fn wait_until_ready(mut ready: watch::Receiver<ReadyState>) -> anyhow::Result<()> {
-    tokio::time::timeout(Duration::from_secs(120), async move {
+    // The process watchdog reports the timeout with the Agent's last output;
+    // this outer bound only guards against a watchdog that never fires.
+    let fallback = crate::startup_output::STARTUP_TIMEOUT + Duration::from_secs(5);
+    tokio::time::timeout(fallback, async move {
         loop {
             let state = ready.borrow().clone();
             match state {
@@ -108,7 +111,7 @@ async fn wait_until_ready(mut ready: watch::Receiver<ReadyState>) -> anyhow::Res
         }
     })
     .await
-    .map_err(|_| anyhow::anyhow!("agent initialize timed out"))?
+    .map_err(|_| anyhow::anyhow!("{}", crate::startup_output::STARTUP_TIMEOUT_MARKER))?
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -277,6 +280,35 @@ fn build_acp_agent(agent: &ConfiguredAgent) -> AcpAgent {
     )
 }
 
+/// Fail startup with the Agent's recent output when the ACP handshake does not
+/// finish in time, instead of leaving callers with a bare timeout.
+fn spawn_startup_watchdog(
+    ready_tx: watch::Sender<ReadyState>,
+    mut ready_rx: watch::Receiver<ReadyState>,
+    output: crate::startup_output::StartupOutput,
+    timeout: Duration,
+) {
+    tokio::spawn(async move {
+        let settled = tokio::time::timeout(timeout, async {
+            while matches!(*ready_rx.borrow_and_update(), ReadyState::Starting) {
+                if ready_rx.changed().await.is_err() {
+                    return;
+                }
+            }
+        })
+        .await;
+        if settled.is_err() {
+            ready_tx.send_if_modified(|state| {
+                if !matches!(state, ReadyState::Starting) {
+                    return false;
+                }
+                *state = ReadyState::Failed(output.timeout_message());
+                true
+            });
+        }
+    });
+}
+
 fn spawn_process_anchor(
     agent: &ConfiguredAgent,
     auto_approve: bool,
@@ -284,10 +316,19 @@ fn spawn_process_anchor(
     permissions: PermissionMap,
 ) -> anyhow::Result<LiveSession> {
     let process_agent = configured_agent_for_process(agent);
-    let acp_agent = build_acp_agent(&process_agent);
+    let startup_output = crate::startup_output::StartupOutput::default();
+    let output_recorder = startup_output.clone();
+    let acp_agent = build_acp_agent(&process_agent)
+        .with_debug(move |line, direction| output_recorder.record(line, direction));
 
     let (keepalive_tx, mut keepalive_rx) = mpsc::unbounded_channel::<PromptJob>();
     let (ready_tx, ready_rx) = watch::channel(ReadyState::Starting);
+    spawn_startup_watchdog(
+        ready_tx.clone(),
+        ready_rx.clone(),
+        startup_output,
+        crate::startup_output::STARTUP_TIMEOUT,
+    );
     let (discovery_tx, discovery_rx) = watch::channel(false);
     let agent_id = agent.id.clone();
     let agent_name = agent.name.clone();
@@ -664,6 +705,16 @@ fn spawn_process_anchor(
             let _ = ready_tx_fallback.send(ReadyState::Failed(format!(
                 "agent process exited: {detail}"
             )));
+        } else {
+            // The startup watchdog keeps the channel open, so waiters would not
+            // observe the sender drop; report an early exit explicitly.
+            ready_tx_fallback.send_if_modified(|state| {
+                if !matches!(state, ReadyState::Starting) {
+                    return false;
+                }
+                *state = ReadyState::Failed("agent process exited during startup".into());
+                true
+            });
         }
     });
     let process_abort = Arc::new(connection_task.abort_handle());

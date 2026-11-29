@@ -29,6 +29,22 @@ const ACP_STATUS_TRANSLATIONS: Readonly<Record<string, string>> = {
   [ACP_HOST_STATUS.sessionExpired]: 'agentPage.interactionSessionExpired',
 };
 
+/** Prefix of the backend error when an Agent never finishes the ACP handshake. */
+export const ACP_STARTUP_TIMEOUT_MARKER = 'agent initialize timed out';
+
+const ACP_COMMAND_NOT_FOUND_PATTERN =
+  /failed to start `|os error 2\b|no such file or directory|cannot find the file specified|program not found/i;
+
+/**
+ * Translation key explaining a startup failure the user can fix in the Agent
+ * configuration, or null when the error is not a recognized startup failure.
+ */
+export function acpStartupErrorHintKey(status: string): string | null {
+  if (status.includes(ACP_STARTUP_TIMEOUT_MARKER)) return 'agentPage.agentStartupTimeoutHint';
+  if (ACP_COMMAND_NOT_FOUND_PATTERN.test(status)) return 'agentPage.agentCommandNotFoundHint';
+  return null;
+}
+
 export function localizeAcpStatus(
   status: string | undefined,
   translate: AcpStatusTranslator,
@@ -38,6 +54,8 @@ export function localizeAcpStatus(
     ? ACP_STATUS_TRANSLATIONS[status]
     : undefined;
   if (localized) return translate(localized);
+  const startupHint = acpStartupErrorHintKey(status);
+  if (startupHint) return `${translate(startupHint)}\n${status}`;
   if (status.startsWith(ACP_HOST_STATUS.grokRetry)) {
     try {
       const payload = JSON.parse(

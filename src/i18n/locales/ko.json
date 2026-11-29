@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "목록을 언제 가져올지만 정합니다. 추가한 Agent의 실행 설정은 유지됩니다.",
       "registryRefreshOnStart": "시작 시 새로 고침",
       "registryRefreshManual": "수동 새로 고침만",
-      "registryRefreshNever": "자동 새로 고침 안 함"
+      "registryRefreshNever": "자동 새로 고침 안 함",
+      "probeAvailable": "사용 가능",
+      "probeUnavailable": "명령어를 찾을 수 없음",
+      "probeAvailableTooltip": "실행 경로: {{path}}",
+      "probeUnavailableTooltip": "PATH와 일반적인 설치 위치에서 {{command}}을(를) 찾을 수 없습니다. 설치되어 있는지 확인하거나 실행 파일의 전체 경로를 입력하세요.",
+      "probeAction": "명령어 확인",
+      "savedButUnavailable": "저장했지만 명령어 {{command}}을(를) 찾을 수 없어 시작에 실패합니다. 설치되어 있는지 확인하거나 실행 파일의 전체 경로를 입력하세요.",
+      "commandHint": "명령어에는 실행 파일 이름 또는 전체 경로를 입력하고, 인수는 따로 입력하세요. 예: 명령어 opencode와 인수 acp, 또는 명령어 pi-acp(먼저 pi를 설치해야 함)."
     },
     "clearShortcut": "바로가기 지우기(재할당될 때까지 비활성화됨)",
     "shortcutDisabled": "설정되지 않음",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}}이 꺼져 있습니다.",
     "modelConfig": "모델 설정",
     "noModelConfig": "모델 설정 없음",
-    "preparingConversation": "대화 준비 중…"
+    "preparingConversation": "대화 준비 중…",
+    "agentStartupTimeoutHint": "에이전트가 시작되었지만 ACP 핸드셰이크에 응답하지 않습니다. 명령어가 ACP 모드로 실행되는지 확인하세요. 예를 들어 opencode에는 acp 인수가 필요하고, pi 대신 pi-acp를 사용해야 합니다.",
+    "agentCommandNotFoundHint": "에이전트 명령어를 찾을 수 없습니다. 설치되어 있는지 확인하거나 설정에서 실행 파일의 전체 경로를 입력하세요."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "다시 생성할 사용자 메시지를 찾을 수 없습니다",

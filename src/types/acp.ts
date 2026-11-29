@@ -159,6 +159,8 @@ export interface AgentProbeResult {
   agentId: string;
   available: boolean;
   command: string;
+  /** Absolute executable the launch resolves to, when found. */
+  resolvedPath?: string | null;
   message: string;
 }
 

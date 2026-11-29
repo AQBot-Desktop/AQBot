@@ -1833,7 +1833,14 @@
       "registryRefreshHint": "This only controls when the catalog is fetched. Added agents keep their current launch configuration.",
       "registryRefreshOnStart": "Refresh on start",
       "registryRefreshManual": "Manual refresh only",
-      "registryRefreshNever": "Do not auto-refresh"
+      "registryRefreshNever": "Do not auto-refresh",
+      "probeAvailable": "Available",
+      "probeUnavailable": "Command not found",
+      "probeAvailableTooltip": "Launches with: {{path}}",
+      "probeUnavailableTooltip": "{{command}} was not found on PATH or in common install directories. Make sure it is installed, or enter the full path to the executable.",
+      "probeAction": "Check command",
+      "savedButUnavailable": "Saved, but the command {{command}} was not found, so the Agent will fail to start. Make sure it is installed, or enter the full path to the executable.",
+      "commandHint": "Enter the executable name or full path as the command, and the arguments separately. Examples: command opencode with argument acp, or command pi-acp (requires pi to be installed)."
     },
     "enabledProviders": "Enabled",
     "disabledProviders": "Disabled",
@@ -2797,7 +2804,9 @@
     "interactionPlanAddToContext": "Add to context",
     "interactionPlanAddedToContext": "Added to context",
     "interactionPlanFeedbackLabel": "Feedback",
-    "preparingConversation": "Preparing conversation…"
+    "preparingConversation": "Preparing conversation…",
+    "agentStartupTimeoutHint": "The Agent started but never answered the ACP handshake. Make sure the command runs in ACP mode: for example, opencode needs the acp argument, and pi must be replaced by pi-acp.",
+    "agentCommandNotFoundHint": "The Agent command was not found. Make sure it is installed, or enter the full path to the executable in Settings."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "The user message to regenerate could not be found",

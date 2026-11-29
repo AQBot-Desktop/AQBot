@@ -39,7 +39,14 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAcpStore } from '@/stores/acpStore';
-import type { AcpRegistryRefreshPolicy, ConfiguredAgent, RegistryAgent } from '@/types/acp';
+import { useAcpProbeStore } from '@/stores/acpProbeStore';
+import type {
+  AcpRegistryRefreshPolicy,
+  AgentProbeResult,
+  ConfiguredAgent,
+  RegistryAgent,
+} from '@/types/acp';
+import { normalizeAcpAgentLaunch } from '@/lib/acpAgentLaunch';
 import {
   AcpAgentIcon,
   decodeAcpAgentIcon,
@@ -75,13 +82,43 @@ function formatRegistryFetchedAt(
   }
 }
 
+function AgentProbeTag({ probe }: { probe: AgentProbeResult | undefined }) {
+  const { t } = useTranslation();
+  if (!probe) return null;
+  return probe.available ? (
+    <Tooltip
+      title={t('settings.acpAgents.probeAvailableTooltip', {
+        path: probe.resolvedPath ?? probe.command,
+      })}
+    >
+      <Tag bordered={false} color="success" style={{ marginInlineEnd: 0 }}>
+        {t('settings.acpAgents.probeAvailable')}
+      </Tag>
+    </Tooltip>
+  ) : (
+    <Tooltip
+      title={t('settings.acpAgents.probeUnavailableTooltip', { command: probe.command })}
+    >
+      <Tag bordered={false} color="error" style={{ marginInlineEnd: 0 }}>
+        {t('settings.acpAgents.probeUnavailable')}
+      </Tag>
+    </Tooltip>
+  );
+}
+
 function SortableAgentRow({
   agent,
+  probe,
+  probing,
+  onProbe,
   onToggle,
   onEdit,
   onRemove,
 }: {
   agent: ConfiguredAgent;
+  probe: AgentProbeResult | undefined;
+  probing: boolean;
+  onProbe: () => void;
   onToggle: (enabled: boolean) => void;
   onEdit: () => void;
   onRemove: () => void | Promise<void>;
@@ -140,6 +177,7 @@ function SortableAgentRow({
               ? t('settings.acpAgents.sourceCustom')
               : t('settings.acpAgents.sourceRegistry')}
           </Tag>
+          <AgentProbeTag probe={probe} />
         </div>
         <div
           style={{
@@ -155,6 +193,16 @@ function SortableAgentRow({
           {agent.args?.length ? ` ${agent.args.join(' ')}` : ''}
         </div>
       </div>
+      <Tooltip title={t('settings.acpAgents.probeAction')}>
+        <Button
+          size="small"
+          type="text"
+          icon={<RefreshCw size={14} />}
+          loading={probing}
+          onClick={onProbe}
+          aria-label={t('settings.acpAgents.probeAction')}
+        />
+      </Tooltip>
       <Button size="small" type="text" icon={<Pencil size={14} />} onClick={onEdit}>
         {t('common.edit')}
       </Button>
@@ -248,6 +296,11 @@ export function AcpAgentSettings() {
   const upsertCustom = useAcpStore((s) => s.upsertCustom);
   const removeAgent = useAcpStore((s) => s.removeAgent);
   const reorderAgents = useAcpStore((s) => s.reorderAgents);
+  const probeResults = useAcpProbeStore((s) => s.results);
+  const probingIds = useAcpProbeStore((s) => s.probing);
+  const probeAgent = useAcpProbeStore((s) => s.probeAgent);
+  const probeAll = useAcpProbeStore((s) => s.probeAll);
+  const forgetProbe = useAcpProbeStore((s) => s.forget);
 
   const [customOpen, setCustomOpen] = useState(false);
   const [customForm, setCustomForm] = useState<AgentFormState>(() => emptyCustomForm(0));
@@ -271,6 +324,17 @@ export function AcpAgentSettings() {
     () => new Set(agents.map((a) => a.id)),
     [agents],
   );
+  // Re-probe whenever an Agent's launch changes, so the status reflects what
+  // the next launch will find.
+  const launchKey = useMemo(
+    () => agents
+      .map((a) => [a.id, a.command, a.env?.PATH ?? a.env?.Path ?? ''].join('\u0000'))
+      .join('\n'),
+    [agents],
+  );
+  useEffect(() => {
+    if (launchKey) void probeAll();
+  }, [launchKey, probeAll]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -360,23 +424,26 @@ export function AcpAgentSettings() {
     }
     setSavingCustom(true);
     try {
+      const launch = normalizeAcpAgentLaunch(customForm.command, customForm.args);
       const agent: ConfiguredAgent = {
         id: customForm.id.trim(),
         name: customForm.name.trim(),
         enabled: customForm.enabled,
         source: customForm.source === 'registry' ? 'registry' : 'custom',
-        command: customForm.command.trim(),
-        args: customForm.args
-          .split(/\s+/)
-          .map((s) => s.trim())
-          .filter(Boolean),
+        command: launch.command,
+        args: launch.args,
         env: customForm.env ?? {},
         icon: encodeAcpAgentIcon(customForm.iconType, customForm.iconValue || null),
         sort: customForm.sort,
       };
       await upsertCustom(agent);
-      message.success(t('settings.acpAgents.saveSuccess'));
       setCustomOpen(false);
+      const probe = await probeAgent(agent.id);
+      if (probe && !probe.available) {
+        message.warning(t('settings.acpAgents.savedButUnavailable', { command: agent.command }));
+      } else {
+        message.success(t('settings.acpAgents.saveSuccess'));
+      }
     } catch (e) {
       message.error(String(e));
     } finally {
@@ -452,11 +519,12 @@ export function AcpAgentSettings() {
   const handleRemove = useCallback(async (agent: ConfiguredAgent) => {
     try {
       await removeAgent(agent.id);
+      forgetProbe(agent.id);
       message.success(t('settings.acpAgents.removeSuccess'));
     } catch (e) {
       message.error(String(e));
     }
-  }, [removeAgent, t]);
+  }, [forgetProbe, removeAgent, t]);
 
   const registryUpdatedLabel = useMemo(
     () => formatRegistryFetchedAt(registry?.fetchedAt, i18n.language),
@@ -598,6 +666,9 @@ export function AcpAgentSettings() {
                   {index > 0 && <Divider style={{ margin: 0 }} />}
                   <SortableAgentRow
                     agent={agent}
+                    probe={probeResults[agent.id]}
+                    probing={!!probingIds[agent.id]}
+                    onProbe={() => void probeAgent(agent.id)}
                     onToggle={(enabled) => void setAgentEnabled(agent.id, enabled)}
                     onEdit={() => openEditAgent(agent)}
                     onRemove={() => handleRemove(agent)}
@@ -685,6 +756,9 @@ export function AcpAgentSettings() {
               value={customForm.args}
               onChange={(e) => setCustomForm((s) => ({ ...s, args: e.target.value }))}
             />
+          </div>
+          <div style={{ color: token.colorTextSecondary, fontSize: 12 }}>
+            {t('settings.acpAgents.commandHint')}
           </div>
         </div>
       </Modal>

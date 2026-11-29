@@ -689,6 +689,7 @@ pub fn probe_agent(agent: &ConfiguredAgent) -> AgentProbeResult {
         agent_id: agent.id.clone(),
         available: resolved.is_some(),
         command: cmd_display.trim().to_string(),
+        resolved_path: resolved.map(|path| path.to_string_lossy().into_owned()),
         message,
     }
 }

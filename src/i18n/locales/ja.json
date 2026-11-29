@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "一覧をいつ取得するかだけを決めます。追加済み Agent の起動設定は変わりません。",
       "registryRefreshOnStart": "起動時に更新",
       "registryRefreshManual": "手動更新のみ",
-      "registryRefreshNever": "自動更新しない"
+      "registryRefreshNever": "自動更新しない",
+      "probeAvailable": "利用可能",
+      "probeUnavailable": "コマンドが見つかりません",
+      "probeAvailableTooltip": "起動時に使用：{{path}}",
+      "probeUnavailableTooltip": "PATH と一般的なインストール先のどちらにも {{command}} が見つかりません。インストール済みか確認するか、実行ファイルのフルパスを入力してください。",
+      "probeAction": "コマンドを確認",
+      "savedButUnavailable": "保存しましたが、コマンド {{command}} が見つからないため起動に失敗します。インストール済みか確認するか、実行ファイルのフルパスを入力してください。",
+      "commandHint": "コマンドには実行ファイル名またはフルパスを入力し、引数は別欄に入力します。例：コマンド opencode と引数 acp、またはコマンド pi-acp（事前に pi のインストールが必要）。"
     },
     "clearShortcut": "ショートカットをクリア (再割り当てされるまで無効)",
     "shortcutDisabled": "未設定",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} はオフです",
     "modelConfig": "モデル設定",
     "noModelConfig": "モデル設定なし",
-    "preparingConversation": "会話を準備しています…"
+    "preparingConversation": "会話を準備しています…",
+    "agentStartupTimeoutHint": "エージェントは起動しましたが、ACP ハンドシェイクに応答しません。コマンドが ACP モードで動作するか確認してください。例：opencode には引数 acp が必要で、pi の代わりに pi-acp を使用します。",
+    "agentCommandNotFoundHint": "エージェントのコマンドが見つかりません。インストール済みか確認するか、設定で実行ファイルのフルパスを入力してください。"
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "再生成するユーザーメッセージが見つかりません",

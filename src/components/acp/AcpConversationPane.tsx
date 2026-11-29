@@ -2303,8 +2303,12 @@ export function AcpConversationPane() {
               </Button>
             ) : (
               <Tooltip
-                title={localizedStatus(statusByThread[sessionKey])
-                  || t('agentPage.prepareFailed')}
+                title={(
+                  <div style={{ maxHeight: 320, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>
+                    {localizedStatus(statusByThread[sessionKey])
+                      || t('agentPage.prepareFailed')}
+                  </div>
+                )}
               >
                 <Button
                   type="text"

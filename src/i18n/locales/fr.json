@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "Cela contrôle uniquement le moment où le catalogue est récupéré. Les agents ajoutés conservent leur configuration de lancement.",
       "registryRefreshOnStart": "Actualiser au démarrage",
       "registryRefreshManual": "Actualisation manuelle uniquement",
-      "registryRefreshNever": "Pas d’actualisation automatique"
+      "registryRefreshNever": "Pas d’actualisation automatique",
+      "probeAvailable": "Disponible",
+      "probeUnavailable": "Commande introuvable",
+      "probeAvailableTooltip": "Lancement avec : {{path}}",
+      "probeUnavailableTooltip": "{{command}} est introuvable dans le PATH et dans les dossiers d’installation courants. Vérifiez qu’elle est installée ou indiquez le chemin complet de l’exécutable.",
+      "probeAction": "Vérifier la commande",
+      "savedButUnavailable": "Enregistré, mais la commande {{command}} est introuvable : l’agent ne pourra pas démarrer. Vérifiez qu’elle est installée ou indiquez le chemin complet de l’exécutable.",
+      "commandHint": "Indiquez comme commande le nom ou le chemin complet de l’exécutable, et les arguments séparément. Exemples : commande opencode avec l’argument acp, ou commande pi-acp (pi doit être installé)."
     },
     "clearShortcut": "Effacer le raccourci (désactivé jusqu'à sa réaffectation)",
     "shortcutDisabled": "Non défini",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} est désactivé",
     "modelConfig": "Paramètres du modèle",
     "noModelConfig": "Aucun paramètre de modèle",
-    "preparingConversation": "Préparation de la conversation…"
+    "preparingConversation": "Préparation de la conversation…",
+    "agentStartupTimeoutHint": "L’agent a démarré mais n’a pas répondu à la poignée de main ACP. Vérifiez que la commande s’exécute en mode ACP : par exemple, opencode nécessite l’argument acp, et pi doit être remplacé par pi-acp.",
+    "agentCommandNotFoundHint": "La commande de l’agent est introuvable. Vérifiez qu’elle est installée ou indiquez le chemin complet de l’exécutable dans les paramètres."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "Le message utilisateur à régénérer est introuvable",

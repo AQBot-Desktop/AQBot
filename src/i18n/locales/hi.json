@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "यह केवल तय करता है कि सूची कब लाई जाए। जोड़े गए Agents का लॉन्च वैसा ही रहता है।",
       "registryRefreshOnStart": "शुरू होने पर रीफ़्रेश",
       "registryRefreshManual": "केवल मैन्युअल रीफ़्रेश",
-      "registryRefreshNever": "ऑटो रीफ़्रेश न करें"
+      "registryRefreshNever": "ऑटो रीफ़्रेश न करें",
+      "probeAvailable": "उपलब्ध",
+      "probeUnavailable": "कमांड नहीं मिला",
+      "probeAvailableTooltip": "इससे शुरू होगा: {{path}}",
+      "probeUnavailableTooltip": "{{command}} न तो PATH में मिला और न ही सामान्य इंस्टॉल फ़ोल्डरों में। जाँचें कि यह इंस्टॉल है, या एक्ज़ीक्यूटेबल का पूरा पाथ दर्ज करें।",
+      "probeAction": "कमांड जाँचें",
+      "savedButUnavailable": "सहेजा गया, लेकिन कमांड {{command}} नहीं मिला, इसलिए एजेंट शुरू नहीं हो पाएगा। जाँचें कि यह इंस्टॉल है, या एक्ज़ीक्यूटेबल का पूरा पाथ दर्ज करें।",
+      "commandHint": "कमांड में एक्ज़ीक्यूटेबल का नाम या पूरा पाथ दर्ज करें और आर्ग्युमेंट अलग से दर्ज करें। उदाहरण: कमांड opencode और आर्ग्युमेंट acp, या कमांड pi-acp (पहले pi इंस्टॉल होना चाहिए)।"
     },
     "clearShortcut": "शॉर्टकट साफ़ करें (पुनः असाइन होने तक अक्षम)",
     "shortcutDisabled": "सेट नहीं है",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} बंद है",
     "modelConfig": "मॉडल सेटिंग्स",
     "noModelConfig": "कोई मॉडल सेटिंग नहीं",
-    "preparingConversation": "बातचीत की तैयारी हो रही है…"
+    "preparingConversation": "बातचीत की तैयारी हो रही है…",
+    "agentStartupTimeoutHint": "एजेंट शुरू हुआ, लेकिन उसने ACP हैंडशेक का जवाब नहीं दिया। जाँचें कि कमांड ACP मोड में चलता है, जैसे opencode को acp आर्ग्युमेंट चाहिए और pi की जगह pi-acp का उपयोग करना होगा।",
+    "agentCommandNotFoundHint": "एजेंट कमांड नहीं मिला। जाँचें कि यह इंस्टॉल है, या सेटिंग्स में एक्ज़ीक्यूटेबल का पूरा पाथ दर्ज करें।"
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "फिर से जनरेट करने के लिए उपयोगकर्ता का संदेश नहीं मिला",

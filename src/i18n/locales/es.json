@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "Solo controla cuándo se obtiene el catálogo. Los agentes añadidos conservan su configuración de arranque.",
       "registryRefreshOnStart": "Actualizar al iniciar",
       "registryRefreshManual": "Solo actualización manual",
-      "registryRefreshNever": "No actualizar automáticamente"
+      "registryRefreshNever": "No actualizar automáticamente",
+      "probeAvailable": "Disponible",
+      "probeUnavailable": "Comando no encontrado",
+      "probeAvailableTooltip": "Se iniciará con: {{path}}",
+      "probeUnavailableTooltip": "No se encontró {{command}} en el PATH ni en los directorios de instalación habituales. Asegúrese de que esté instalado o indique la ruta completa del ejecutable.",
+      "probeAction": "Comprobar comando",
+      "savedButUnavailable": "Guardado, pero no se encontró el comando {{command}}, por lo que el agente no podrá iniciarse. Asegúrese de que esté instalado o indique la ruta completa del ejecutable.",
+      "commandHint": "Indique como comando el nombre o la ruta completa del ejecutable, y los argumentos por separado. Ejemplos: comando opencode con el argumento acp, o comando pi-acp (requiere tener pi instalado)."
     },
     "clearShortcut": "Borrar acceso directo (deshabilitado hasta que se reasigne)",
     "shortcutDisabled": "No establecido",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} está desactivado",
     "modelConfig": "Configuración del modelo",
     "noModelConfig": "Sin configuración de modelo",
-    "preparingConversation": "Preparando conversación…"
+    "preparingConversation": "Preparando conversación…",
+    "agentStartupTimeoutHint": "El agente se inició, pero no respondió al protocolo de enlace ACP. Asegúrese de que el comando se ejecute en modo ACP: por ejemplo, opencode necesita el argumento acp y, en lugar de pi, debe usarse pi-acp.",
+    "agentCommandNotFoundHint": "No se encontró el comando del agente. Asegúrese de que esté instalado o indique la ruta completa del ejecutable en Ajustes."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "No se encontró el mensaje del usuario que se debe regenerar",

@@ -1833,7 +1833,14 @@
       "registryRefreshHint": "只控制何时拉取目录；已添加的 Agent 不会被目录版本覆盖。",
       "registryRefreshOnStart": "启动时刷新",
       "registryRefreshManual": "仅手动刷新",
-      "registryRefreshNever": "不自动刷新"
+      "registryRefreshNever": "不自动刷新",
+      "probeAvailable": "可用",
+      "probeUnavailable": "未找到命令",
+      "probeAvailableTooltip": "启动时将使用：{{path}}",
+      "probeUnavailableTooltip": "在 PATH 和常见安装目录中都找不到 {{command}}。请确认已安装，或填写可执行文件的完整路径。",
+      "probeAction": "检测命令",
+      "savedButUnavailable": "已保存，但找不到命令 {{command}}，启动会失败。请确认已安装，或填写可执行文件的完整路径。",
+      "commandHint": "命令填可执行文件名或完整路径，参数单独填写。示例：命令 opencode、参数 acp；或命令 pi-acp（需先安装 pi）。"
     },
     "enabledProviders": "已启用",
     "disabledProviders": "未启用",
@@ -2797,7 +2804,9 @@
     "interactionPlanAddToContext": "带入上下文",
     "interactionPlanAddedToContext": "已带入上下文",
     "interactionPlanFeedbackLabel": "修改意见",
-    "preparingConversation": "正在准备对话…"
+    "preparingConversation": "正在准备对话…",
+    "agentStartupTimeoutHint": "Agent 已启动，但没有响应 ACP 握手。请确认命令以 ACP 模式运行，例如 opencode 需要参数 acp，pi 需要改用 pi-acp。",
+    "agentCommandNotFoundHint": "找不到 Agent 命令。请确认已安装，或在设置中填写可执行文件的完整路径。"
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "找不到要重新生成的用户消息",

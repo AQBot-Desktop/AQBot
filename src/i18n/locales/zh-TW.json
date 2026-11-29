@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "只控制何時拉取目錄；已新增的 Agent 不會被目錄版本覆蓋。",
       "registryRefreshOnStart": "啟動時重新整理",
       "registryRefreshManual": "僅手動重新整理",
-      "registryRefreshNever": "不自動重新整理"
+      "registryRefreshNever": "不自動重新整理",
+      "probeAvailable": "可用",
+      "probeUnavailable": "找不到命令",
+      "probeAvailableTooltip": "啟動時將使用：{{path}}",
+      "probeUnavailableTooltip": "在 PATH 與常見安裝目錄中都找不到 {{command}}。請確認已安裝，或填寫執行檔的完整路徑。",
+      "probeAction": "檢測命令",
+      "savedButUnavailable": "已儲存，但找不到命令 {{command}}，啟動將會失敗。請確認已安裝，或填寫執行檔的完整路徑。",
+      "commandHint": "命令填寫執行檔名稱或完整路徑，參數另外填寫。範例：命令 opencode、參數 acp；或命令 pi-acp（需先安裝 pi）。"
     },
     "clearShortcut": "清除快捷鍵（關閉後不再生效）",
     "shortcutDisabled": "未設定",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} 已關閉",
     "modelConfig": "模型配置",
     "noModelConfig": "暫無模型配置",
-    "preparingConversation": "正在準備對話…"
+    "preparingConversation": "正在準備對話…",
+    "agentStartupTimeoutHint": "Agent 已啟動，但沒有回應 ACP 交握。請確認命令以 ACP 模式執行，例如 opencode 需要參數 acp，pi 需改用 pi-acp。",
+    "agentCommandNotFoundHint": "找不到 Agent 命令。請確認已安裝，或在設定中填寫執行檔的完整路徑。"
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "找不到要重新產生的使用者訊息",

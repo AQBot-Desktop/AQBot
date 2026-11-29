@@ -1806,7 +1806,14 @@
       "registryRefreshHint": "يحدد فقط متى تُجلب القائمة. الوكلاء المضافون يحتفظون بإعداد التشغيل الحالي.",
       "registryRefreshOnStart": "تحديث عند التشغيل",
       "registryRefreshManual": "تحديث يدوي فقط",
-      "registryRefreshNever": "بدون تحديث تلقائي"
+      "registryRefreshNever": "بدون تحديث تلقائي",
+      "probeAvailable": "متاح",
+      "probeUnavailable": "لم يتم العثور على الأمر",
+      "probeAvailableTooltip": "سيتم التشغيل باستخدام: {{path}}",
+      "probeUnavailableTooltip": "لم يتم العثور على {{command}} في PATH ولا في مجلدات التثبيت الشائعة. تأكد من تثبيته، أو أدخل المسار الكامل للملف التنفيذي.",
+      "probeAction": "فحص الأمر",
+      "savedButUnavailable": "تم الحفظ، لكن لم يتم العثور على الأمر {{command}}، لذا سيفشل تشغيل الوكيل. تأكد من تثبيته، أو أدخل المسار الكامل للملف التنفيذي.",
+      "commandHint": "أدخل اسم الملف التنفيذي أو مساره الكامل في حقل الأمر، والوسائط بشكل منفصل. أمثلة: الأمر opencode مع الوسيط acp، أو الأمر pi-acp (يتطلب تثبيت pi أولاً)."
     },
     "clearShortcut": "مسح الاختصار (معطل حتى إعادة تعيينه)",
     "shortcutDisabled": "غير محدد",
@@ -2797,7 +2804,9 @@
     "fastOffTip": "{{name}} معطل",
     "modelConfig": "إعدادات النموذج",
     "noModelConfig": "لا توجد إعدادات للنموذج",
-    "preparingConversation": "تحضير المحادثة…"
+    "preparingConversation": "تحضير المحادثة…",
+    "agentStartupTimeoutHint": "بدأ الوكيل لكنه لم يستجب لمصافحة ACP. تأكد من أن الأمر يعمل في وضع ACP، فمثلاً يحتاج opencode إلى الوسيط acp، ويجب استخدام pi-acp بدلاً من pi.",
+    "agentCommandNotFoundHint": "لم يتم العثور على أمر الوكيل. تأكد من تثبيته، أو أدخل المسار الكامل للملف التنفيذي في الإعدادات."
   },
   "errors": {
     "AGENT_REGEN_MESSAGE_MISSING": "تعذّر العثور على رسالة المستخدم لإعادة التوليد",

@@ -13,6 +13,7 @@ pub mod registry;
 pub mod registry_plan;
 pub mod runtime;
 mod shell_path;
+mod startup_output;
 pub mod types;
 
 pub use command_resolve::refresh_shell_path;
