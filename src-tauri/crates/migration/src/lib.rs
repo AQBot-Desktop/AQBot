@@ -62,6 +62,7 @@ mod m20260924_000001_add_model_icon;
 mod m20261021_000001_add_provider_gateway_prefix;
 
 mod m20261026_000001_add_role_model_bindings;
+mod m20261129_000001_add_message_cache_tokens;
 
 pub struct Migrator;
 
@@ -132,6 +133,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20260924_000001_add_model_icon::Migration),
             Box::new(m20261021_000001_add_provider_gateway_prefix::Migration),
             Box::new(m20261026_000001_add_role_model_bindings::Migration),
+            Box::new(m20261129_000001_add_message_cache_tokens::Migration),
         ]
     }
 }

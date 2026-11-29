@@ -462,7 +462,11 @@
       "avgResponseTime": "平均耗时",
       "userMessages": "用户消息",
       "assistantMessages": "AI 消息",
-      "avgSpeed": "平均速度"
+      "avgSpeed": "平均速度",
+      "cacheHitTokens": "缓存命中",
+      "cacheMissTokens": "未命中缓存",
+      "cacheWriteTokens": "缓存写入",
+      "cacheHitRate": "缓存命中率"
     },
     "categorySystemPromptPlaceholder": "System Prompt（分类下的对话将继承此提示词）",
     "imageMissingSource": "图片链接为空",

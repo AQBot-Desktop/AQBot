@@ -411,7 +411,11 @@
       "avgResponseTime": "Tiempo de respuesta prom.",
       "userMessages": "Mensajes de usuario",
       "assistantMessages": "Mensajes de IA",
-      "avgSpeed": "Velocidad promedio"
+      "avgSpeed": "Velocidad promedio",
+      "cacheHitTokens": "Acierto de caché",
+      "cacheMissTokens": "Fallo de caché",
+      "cacheWriteTokens": "Escritura en caché",
+      "cacheHitRate": "Tasa de aciertos de caché"
     },
     "batchMovedSuccess": "Se movieron {{count}} conversaciones",
     "globalSearchPlaceholder": "Buscar por nombre o contenido…",

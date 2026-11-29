@@ -319,18 +319,23 @@ pub(super) fn parse_response_content(
     Ok((text, (!tools.is_empty()).then_some(tools)))
 }
 
+/// Bedrock Converse reports `inputTokens` excluding cache reads/writes, so the
+/// cache counts are added back to keep `prompt_tokens` as the full input.
 pub(super) fn usage(usage: Option<&aws_sdk_bedrockruntime::types::TokenUsage>) -> TokenUsage {
     usage
-        .map(|usage| TokenUsage {
-            prompt_tokens: non_negative(usage.input_tokens()),
-            completion_tokens: non_negative(usage.output_tokens()),
-            total_tokens: non_negative(usage.total_tokens()),
+        .map(|usage| {
+            let mut normalized = crate::usage::usage_with_separate_cache(
+                non_negative(usage.input_tokens()),
+                non_negative(usage.output_tokens()),
+                usage.cache_read_input_tokens().map(non_negative),
+                usage.cache_write_input_tokens().map(non_negative),
+            );
+            normalized.total_tokens = normalized
+                .total_tokens
+                .max(non_negative(usage.total_tokens()));
+            normalized
         })
-        .unwrap_or(TokenUsage {
-            prompt_tokens: 0,
-            completion_tokens: 0,
-            total_tokens: 0,
-        })
+        .unwrap_or_default()
 }
 
 pub(super) fn foundation_model(

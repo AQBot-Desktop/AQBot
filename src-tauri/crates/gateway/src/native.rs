@@ -229,6 +229,7 @@ impl AnthropicMessagesStreamState {
             prompt_tokens,
             completion_tokens,
             total_tokens: prompt_tokens + completion_tokens,
+            ..Default::default()
         })
     }
 }
@@ -327,6 +328,7 @@ fn extract_openai_response_usage(value: &serde_json::Value) -> Option<TokenUsage
         prompt_tokens,
         completion_tokens,
         total_tokens,
+        ..Default::default()
     })
 }
 
@@ -339,6 +341,7 @@ fn extract_anthropic_message_usage(value: &serde_json::Value) -> Option<TokenUsa
         prompt_tokens,
         completion_tokens,
         total_tokens: prompt_tokens + completion_tokens,
+        ..Default::default()
     })
 }
 
@@ -348,6 +351,7 @@ fn extract_anthropic_count_tokens_usage(value: &serde_json::Value) -> Option<Tok
         prompt_tokens,
         completion_tokens: 0,
         total_tokens: prompt_tokens,
+        ..Default::default()
     })
 }
 
@@ -365,6 +369,7 @@ fn extract_gemini_generate_content_usage(value: &serde_json::Value) -> Option<To
         prompt_tokens,
         completion_tokens,
         total_tokens,
+        ..Default::default()
     })
 }
 
@@ -374,6 +379,7 @@ fn extract_gemini_count_tokens_usage(value: &serde_json::Value) -> Option<TokenU
         prompt_tokens,
         completion_tokens: 0,
         total_tokens: prompt_tokens,
+        ..Default::default()
     })
 }
 

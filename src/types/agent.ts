@@ -60,12 +60,20 @@ export interface AskUserEvent {
   options?: string[];
 }
 
+/** `input_tokens` is the total input, including any cached tokens. */
+export interface AgentUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens?: number;
+  cache_write_tokens?: number;
+}
+
 export interface AgentDoneEvent {
   conversationId: string;
   runId?: string;
   assistantMessageId: string;
   text: string;
-  usage?: { input_tokens: number; output_tokens: number };
+  usage?: AgentUsage;
   numTurns?: number;
   costUsd?: number;
 }

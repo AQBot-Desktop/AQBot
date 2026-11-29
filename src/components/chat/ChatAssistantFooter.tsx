@@ -30,9 +30,11 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleDashed,
   Clock,
   Coins,
   Copy,
+  DatabaseZap,
   GitBranch,
   MessageSquare,
   Pencil,
@@ -51,6 +53,8 @@ import { useChatChrome } from '@/lib/chatChrome';
 import { shouldHideSharedMultiModelChrome } from '@/lib/multiModelLanes';
 import { LayoutSwitcher } from './MultiModelDisplay';
 import { SaveToMemoryPopover } from './SaveToMemoryPopover';
+import { MessageCacheTokens } from './MessageCacheTokens';
+import { formatCacheHitRate, getTokenCacheBreakdown } from '@/lib/tokenCacheBreakdown';
 
 // ── Version pagination component for multi-version AI replies ──────────
 
@@ -466,6 +470,7 @@ export function AssistantFooter({
               {formatTokenCount(totalTokens)} tokens
             </span>
           )}
+          <MessageCacheTokens msg={msg} />
           {msg.tokens_per_second != null && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
               <Zap size={10} />
@@ -706,6 +711,31 @@ export function StatsPopoverContent({ stats, t, token }: {
     );
   }
 
+  // Hit/miss only cover messages whose provider reported cache usage, so the
+  // rate is computed over those rather than over all input tokens.
+  const cacheBreakdown = stats.total_cache_read_tokens != null && stats.total_cache_miss_tokens != null
+    ? getTokenCacheBreakdown(
+      stats.total_cache_read_tokens + stats.total_cache_miss_tokens,
+      stats.total_cache_read_tokens,
+    )
+    : null;
+  const cacheSubItems = cacheBreakdown
+    ? [
+      {
+        icon: <DatabaseZap size={12} />,
+        label: t('chat.stats.cacheHitTokens'),
+        value: cacheBreakdown.hitRate != null
+          ? `${formatTokenCount(cacheBreakdown.hit)} (${formatCacheHitRate(cacheBreakdown.hitRate)})`
+          : formatTokenCount(cacheBreakdown.hit),
+      },
+      {
+        icon: <CircleDashed size={12} />,
+        label: t('chat.stats.cacheMissTokens'),
+        value: formatTokenCount(cacheBreakdown.miss),
+      },
+    ]
+    : [];
+
   const items: Array<{
     icon: React.ReactNode;
     label: string;
@@ -727,6 +757,7 @@ export function StatsPopoverContent({ stats, t, token }: {
       value: formatTokenCount(stats.total_tokens),
       sub: [
         { icon: <ArrowUpRight size={12} />, label: t('chat.stats.inputTokens'), value: formatTokenCount(stats.total_prompt_tokens) },
+        ...cacheSubItems,
         { icon: <ArrowDownRight size={12} />, label: t('chat.stats.outputTokens'), value: formatTokenCount(stats.total_completion_tokens) },
       ],
     },

@@ -141,6 +141,20 @@ struct GeminiUsageMetadata {
     prompt_token_count: Option<u32>,
     candidates_token_count: Option<u32>,
     total_token_count: Option<u32>,
+    /// Cached-content hits; already included in `prompt_token_count`.
+    cached_content_token_count: Option<u32>,
+}
+
+impl GeminiUsageMetadata {
+    fn to_token_usage(&self) -> TokenUsage {
+        TokenUsage {
+            prompt_tokens: self.prompt_token_count.unwrap_or(0),
+            completion_tokens: self.candidates_token_count.unwrap_or(0),
+            total_tokens: self.total_token_count.unwrap_or(0),
+            cache_read_tokens: self.cached_content_token_count,
+            cache_write_tokens: None,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -395,22 +409,37 @@ fn make_gen_config(request: &ChatRequest) -> Option<GeminiGenerationConfig> {
 }
 
 fn usage_from_meta(meta: Option<GeminiUsageMetadata>) -> TokenUsage {
-    meta.map(|u| TokenUsage {
-        prompt_tokens: u.prompt_token_count.unwrap_or(0),
-        completion_tokens: u.candidates_token_count.unwrap_or(0),
-        total_tokens: u.total_token_count.unwrap_or(0),
-    })
-    .unwrap_or(TokenUsage {
-        prompt_tokens: 0,
-        completion_tokens: 0,
-        total_tokens: 0,
-    })
+    meta.as_ref()
+        .map(GeminiUsageMetadata::to_token_usage)
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn gemini_usage_reads_cached_content_token_count() {
+        let meta: GeminiUsageMetadata = serde_json::from_value(json!({
+            "promptTokenCount": 5000,
+            "candidatesTokenCount": 100,
+            "totalTokenCount": 5100,
+            "cachedContentTokenCount": 4096
+        }))
+        .unwrap();
+        let usage = meta.to_token_usage();
+        assert_eq!(usage.prompt_tokens, 5000);
+        assert_eq!(usage.cache_read_tokens, Some(4096));
+
+        let meta: GeminiUsageMetadata = serde_json::from_value(json!({
+            "promptTokenCount": 10,
+            "candidatesTokenCount": 2,
+            "totalTokenCount": 12
+        }))
+        .unwrap();
+        assert_eq!(meta.to_token_usage().cache_read_tokens, None);
+    }
 
     #[test]
     fn convert_messages_keeps_inline_image_parts() {
@@ -719,11 +748,10 @@ impl ProviderAdapter for GeminiAdapter {
                 }
 
                 let tool_calls = (!tool_calls_vec.is_empty()).then_some(tool_calls_vec);
-                let usage = gr.usage_metadata.map(|u| TokenUsage {
-                    prompt_tokens: u.prompt_token_count.unwrap_or(0),
-                    completion_tokens: u.candidates_token_count.unwrap_or(0),
-                    total_tokens: u.total_token_count.unwrap_or(0),
-                });
+                let usage = gr
+                    .usage_metadata
+                    .as_ref()
+                    .map(GeminiUsageMetadata::to_token_usage);
                 latest_usage = usage.clone().or(latest_usage);
                 let _ = tx.unbounded_send(Ok(ChatStreamChunk {
                     content: (!content.is_empty()).then_some(content),

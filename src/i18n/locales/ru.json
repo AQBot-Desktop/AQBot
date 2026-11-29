@@ -411,7 +411,11 @@
       "avgResponseTime": "Ср. время ответа",
       "userMessages": "Сообщения пользователя",
       "assistantMessages": "Сообщения ИИ",
-      "avgSpeed": "Ср. скорость"
+      "avgSpeed": "Ср. скорость",
+      "cacheHitTokens": "Попадания в кэш",
+      "cacheMissTokens": "Промахи кэша",
+      "cacheWriteTokens": "Запись в кэш",
+      "cacheHitRate": "Доля попаданий в кэш"
     },
     "batchMovedSuccess": "Перемещены разговоры {{count}}.",
     "globalSearchPlaceholder": "Поиск по названию или содержимому…",

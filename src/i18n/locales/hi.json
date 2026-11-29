@@ -411,7 +411,11 @@
       "avgResponseTime": "औसत प्रतिक्रिया समय",
       "userMessages": "उपयोगकर्ता संदेश",
       "assistantMessages": "AI संदेश",
-      "avgSpeed": "औसत गति"
+      "avgSpeed": "औसत गति",
+      "cacheHitTokens": "कैश हिट",
+      "cacheMissTokens": "कैश मिस",
+      "cacheWriteTokens": "कैश राइट",
+      "cacheHitRate": "कैश हिट दर"
     },
     "batchMovedSuccess": "{{count}} वार्तालापों को स्थानांतरित किया गया",
     "globalSearchPlaceholder": "नाम या सामग्री के आधार पर खोजें...",

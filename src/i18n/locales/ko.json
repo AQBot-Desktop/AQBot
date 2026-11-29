@@ -411,7 +411,11 @@
       "avgResponseTime": "평균 응답 시간",
       "userMessages": "사용자 메시지",
       "assistantMessages": "AI 메시지",
-      "avgSpeed": "평균 속도"
+      "avgSpeed": "평균 속도",
+      "cacheHitTokens": "캐시 적중",
+      "cacheMissTokens": "캐시 미스",
+      "cacheWriteTokens": "캐시 쓰기",
+      "cacheHitRate": "캐시 적중률"
     },
     "batchMovedSuccess": "{{count}} 대화를 이동했습니다.",
     "globalSearchPlaceholder": "이름이나 내용으로 검색하세요…",

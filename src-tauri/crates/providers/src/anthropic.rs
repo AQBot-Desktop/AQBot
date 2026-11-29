@@ -115,8 +115,63 @@ struct AnthropicContentBlock {
 
 #[derive(Deserialize)]
 struct AnthropicUsage {
+    /// Uncached input only; cache reads/writes are reported separately.
+    #[serde(default)]
+    input_tokens: u32,
+    #[serde(default)]
+    output_tokens: u32,
+    #[serde(default)]
+    cache_read_input_tokens: Option<u32>,
+    #[serde(default)]
+    cache_creation_input_tokens: Option<u32>,
+}
+
+impl AnthropicUsage {
+    fn to_token_usage(&self) -> TokenUsage {
+        crate::usage::usage_with_separate_cache(
+            self.input_tokens,
+            self.output_tokens,
+            self.cache_read_input_tokens,
+            self.cache_creation_input_tokens,
+        )
+    }
+}
+
+/// Accumulates usage across `message_start` / `message_delta` stream events.
+/// Anthropic reports cumulative counts, so later values replace earlier ones.
+#[derive(Default)]
+struct AnthropicStreamUsage {
     input_tokens: u32,
     output_tokens: u32,
+    cache_read_input_tokens: Option<u32>,
+    cache_creation_input_tokens: Option<u32>,
+}
+
+impl AnthropicStreamUsage {
+    fn absorb(&mut self, usage: &serde_json::Value) {
+        use crate::usage::json_u32;
+        if let Some(value) = json_u32(usage.get("input_tokens")) {
+            self.input_tokens = value;
+        }
+        if let Some(value) = json_u32(usage.get("output_tokens")) {
+            self.output_tokens = value;
+        }
+        if let Some(value) = json_u32(usage.get("cache_read_input_tokens")) {
+            self.cache_read_input_tokens = Some(value);
+        }
+        if let Some(value) = json_u32(usage.get("cache_creation_input_tokens")) {
+            self.cache_creation_input_tokens = Some(value);
+        }
+    }
+
+    fn to_token_usage(&self) -> TokenUsage {
+        crate::usage::usage_with_separate_cache(
+            self.input_tokens,
+            self.output_tokens,
+            self.cache_read_input_tokens,
+            self.cache_creation_input_tokens,
+        )
+    }
 }
 
 #[derive(Deserialize)]
@@ -516,11 +571,7 @@ impl ProviderAdapter for AnthropicAdapter {
             model: ar.model,
             content,
             thinking,
-            usage: TokenUsage {
-                prompt_tokens: ar.usage.input_tokens,
-                completion_tokens: ar.usage.output_tokens,
-                total_tokens: ar.usage.input_tokens + ar.usage.output_tokens,
-            },
+            usage: ar.usage.to_token_usage(),
             tool_calls: if tool_calls.is_empty() {
                 None
             } else {
@@ -585,8 +636,7 @@ impl ProviderAdapter for AnthropicAdapter {
             }
             let mut pending_tool_uses: Vec<PendingToolUse> = Vec::new();
             let mut current_tool_use: Option<PendingToolUse> = None;
-            let mut accumulated_prompt_tokens: u32 = 0;
-            let mut accumulated_completion_tokens: u32 = 0;
+            let mut stream_usage = AnthropicStreamUsage::default();
 
             while let Some(event) = events.next().await {
                 let event = match event {
@@ -618,13 +668,8 @@ impl ProviderAdapter for AnthropicAdapter {
 
                 match event_type {
                     "message_start" => {
-                        if let Some(input) = json
-                            .get("message")
-                            .and_then(|m| m.get("usage"))
-                            .and_then(|u| u.get("input_tokens"))
-                            .and_then(|v| v.as_u64())
-                        {
-                            accumulated_prompt_tokens = input as u32;
+                        if let Some(usage) = json.get("message").and_then(|m| m.get("usage")) {
+                            stream_usage.absorb(usage);
                         }
                     }
                     "content_block_start" => {
@@ -705,19 +750,13 @@ impl ProviderAdapter for AnthropicAdapter {
                             finish_reason = Some(ChatFinishReason::from_anthropic(reason));
                         }
                         if let Some(u) = json.get("usage") {
-                            let out =
-                                u.get("output_tokens").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-                            accumulated_completion_tokens = out;
+                            stream_usage.absorb(u);
                             let _ = tx.unbounded_send(Ok(ChatStreamChunk {
                                 content: None,
                                 thinking: None,
                                 done: false,
                                 is_final: None,
-                                usage: Some(TokenUsage {
-                                    prompt_tokens: accumulated_prompt_tokens,
-                                    completion_tokens: out,
-                                    total_tokens: accumulated_prompt_tokens + out,
-                                }),
+                                usage: Some(stream_usage.to_token_usage()),
                                 tool_calls: None,
                                 finish_reason: None,
                             }));
@@ -741,17 +780,8 @@ impl ProviderAdapter for AnthropicAdapter {
                                     .collect(),
                             )
                         };
-                        let final_usage =
-                            if accumulated_prompt_tokens > 0 || accumulated_completion_tokens > 0 {
-                                Some(TokenUsage {
-                                    prompt_tokens: accumulated_prompt_tokens,
-                                    completion_tokens: accumulated_completion_tokens,
-                                    total_tokens: accumulated_prompt_tokens
-                                        + accumulated_completion_tokens,
-                                })
-                            } else {
-                                None
-                            };
+                        let final_usage = Some(stream_usage.to_token_usage())
+                            .filter(|usage| usage.prompt_tokens > 0 || usage.completion_tokens > 0);
                         let _ = tx.unbounded_send(Ok(ChatStreamChunk {
                             content: None,
                             thinking: None,
@@ -873,5 +903,55 @@ impl ProviderAdapter for AnthropicAdapter {
         _request: EmbedRequest,
     ) -> Result<EmbedResponse> {
         Err(AQBotError::Provider("Anthropic does not support embedding API. Please use an OpenAI-compatible or Gemini provider for embeddings.".into()))
+    }
+}
+
+#[cfg(test)]
+mod usage_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn anthropic_usage_adds_cache_tokens_back_into_prompt_tokens() {
+        let usage: AnthropicUsage = serde_json::from_value(json!({
+            "input_tokens": 12,
+            "output_tokens": 30,
+            "cache_read_input_tokens": 9000,
+            "cache_creation_input_tokens": 500
+        }))
+        .unwrap();
+        let usage = usage.to_token_usage();
+        assert_eq!(usage.prompt_tokens, 9512);
+        assert_eq!(usage.completion_tokens, 30);
+        assert_eq!(usage.total_tokens, 9542);
+        assert_eq!(usage.cache_read_tokens, Some(9000));
+        assert_eq!(usage.cache_write_tokens, Some(500));
+    }
+
+    #[test]
+    fn anthropic_usage_without_cache_fields() {
+        let usage: AnthropicUsage =
+            serde_json::from_value(json!({ "input_tokens": 12, "output_tokens": 30 })).unwrap();
+        let usage = usage.to_token_usage();
+        assert_eq!(usage.prompt_tokens, 12);
+        assert_eq!(usage.cache_read_tokens, None);
+    }
+
+    #[test]
+    fn anthropic_stream_usage_merges_start_and_delta_events() {
+        let mut state = AnthropicStreamUsage::default();
+        state.absorb(&json!({
+            "input_tokens": 8,
+            "output_tokens": 1,
+            "cache_read_input_tokens": 4000,
+            "cache_creation_input_tokens": 0
+        }));
+        // message_delta usually carries only the cumulative output count.
+        state.absorb(&json!({ "output_tokens": 256 }));
+        let usage = state.to_token_usage();
+        assert_eq!(usage.prompt_tokens, 4008);
+        assert_eq!(usage.completion_tokens, 256);
+        assert_eq!(usage.cache_read_tokens, Some(4000));
+        assert_eq!(usage.cache_write_tokens, Some(0));
     }
 }

@@ -1050,6 +1050,8 @@ pub async fn branch_conversation(
             status: Set(msg.status.clone()),
             tokens_per_second: Set(msg.tokens_per_second),
             first_token_latency_ms: Set(msg.first_token_latency_ms),
+            cache_read_tokens: Set(msg.cache_read_tokens),
+            cache_write_tokens: Set(msg.cache_write_tokens),
             ..Default::default()
         }
         .insert(&txn)

@@ -238,6 +238,12 @@ pub struct Message {
     pub status: String,
     pub tokens_per_second: Option<f64>,
     pub first_token_latency_ms: Option<i64>,
+    /// Prompt tokens served from the provider's prompt cache (subset of `prompt_tokens`).
+    #[serde(default)]
+    pub cache_read_tokens: Option<u32>,
+    /// Prompt tokens written into the provider's prompt cache (subset of `prompt_tokens`).
+    #[serde(default)]
+    pub cache_write_tokens: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -248,6 +254,10 @@ pub struct ConversationStats {
     pub total_prompt_tokens: u64,
     pub total_completion_tokens: u64,
     pub total_tokens: u64,
+    /// Sum of cache-hit prompt tokens; `None` when no message reported cache usage.
+    pub total_cache_read_tokens: Option<u64>,
+    /// Sum of non-cached prompt tokens over messages that reported cache usage.
+    pub total_cache_miss_tokens: Option<u64>,
     pub avg_tokens_per_second: Option<f64>,
     pub avg_first_token_latency_ms: Option<f64>,
     pub avg_response_time_ms: Option<f64>,

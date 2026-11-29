@@ -411,7 +411,11 @@
       "avgResponseTime": "平均応答時間",
       "userMessages": "ユーザーメッセージ",
       "assistantMessages": "AIメッセージ",
-      "avgSpeed": "平均速度"
+      "avgSpeed": "平均速度",
+      "cacheHitTokens": "キャッシュヒット",
+      "cacheMissTokens": "キャッシュミス",
+      "cacheWriteTokens": "キャッシュ書き込み",
+      "cacheHitRate": "キャッシュヒット率"
     },
     "batchMovedSuccess": "{{count}} 会話を移動しました",
     "globalSearchPlaceholder": "名前または内容で検索…",

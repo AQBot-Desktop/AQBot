@@ -411,7 +411,11 @@
       "avgResponseTime": "متوسط وقت الاستجابة",
       "userMessages": "رسائل المستخدم",
       "assistantMessages": "رسائل الذكاء الاصطناعي",
-      "avgSpeed": "متوسط السرعة"
+      "avgSpeed": "متوسط السرعة",
+      "cacheHitTokens": "إصابات ذاكرة التخزين المؤقت",
+      "cacheMissTokens": "إخفاقات ذاكرة التخزين المؤقت",
+      "cacheWriteTokens": "الكتابة إلى ذاكرة التخزين المؤقت",
+      "cacheHitRate": "معدل إصابة ذاكرة التخزين المؤقت"
     },
     "batchMovedSuccess": "محادثات {{count}} منقولة",
     "globalSearchPlaceholder": "البحث بالاسم أو المحتوى…",

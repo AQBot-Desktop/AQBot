@@ -351,6 +351,8 @@ mod tests {
             version_index,
             is_active,
             status: "complete".into(),
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         }
     }
 
@@ -893,6 +895,8 @@ mod tests {
             version_index: 0,
             is_active: true,
             status: "complete".into(),
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         };
 
         let chat_message =
@@ -1591,6 +1595,8 @@ mod tests {
             version_index: 0,
             is_active: true,
             status: "complete".into(),
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         };
 
         let chat_message =
@@ -1631,6 +1637,8 @@ mod tests {
             version_index: 0,
             is_active: true,
             status: "complete".into(),
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         };
 
         let chat_message =
@@ -1676,6 +1684,8 @@ mod tests {
             version_index: 0,
             is_active: true,
             status: "complete".into(),
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         };
 
         let chat_message =
@@ -2071,6 +2081,7 @@ mod tests {
                 prompt_tokens: 100,
                 completion_tokens: 96,
                 total_tokens: 196,
+                ..Default::default()
             },
             tool_calls: None,
         };
@@ -2094,6 +2105,7 @@ mod tests {
                 prompt_tokens: 1,
                 completion_tokens: 1,
                 total_tokens: 2,
+                ..Default::default()
             },
             tool_calls: None,
         };
@@ -2326,6 +2338,8 @@ mod tests {
                 version_index: 0,
                 is_active: true,
                 status: "done".into(),
+                cache_read_tokens: None,
+                cache_write_tokens: None,
             };
 
             build_message_content(&file_store, &message, false, None, false).unwrap()
@@ -2382,6 +2396,8 @@ mod tests {
                 version_index: 0,
                 is_active: true,
                 status: "done".into(),
+                cache_read_tokens: None,
+                cache_write_tokens: None,
             };
 
             build_message_content(&file_store, &message, false, None, false).unwrap()
@@ -2448,6 +2464,8 @@ mod tests {
                 version_index: 0,
                 is_active: true,
                 status: "done".into(),
+                cache_read_tokens: None,
+                cache_write_tokens: None,
             };
 
             build_message_content(&file_store, &message, true, Some(4096), false).unwrap()
@@ -2513,6 +2531,8 @@ mod tests {
                 version_index: 0,
                 is_active: true,
                 status: "done".into(),
+                cache_read_tokens: None,
+                cache_write_tokens: None,
             };
 
             build_message_content(&file_store, &message, false, Some(4096), false).unwrap()

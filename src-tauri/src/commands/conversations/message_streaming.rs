@@ -102,6 +102,8 @@ fn spawn_stream_task(
                 status: Set("partial".to_string()),
                 tokens_per_second: Set(None),
                 first_token_latency_ms: Set(None),
+                cache_read_tokens: Set(None),
+                cache_write_tokens: Set(None),
             })
             .insert(&db)
             .await
@@ -535,6 +537,8 @@ fn spawn_stream_task(
         let token_count = total_usage.as_ref().map(|u| u.completion_tokens);
         let prompt_tokens = total_usage.as_ref().map(|u| u.prompt_tokens);
         let completion_tokens = total_usage.as_ref().map(|u| u.completion_tokens);
+        let cache_read_tokens = total_usage.as_ref().and_then(|u| u.cache_read_tokens);
+        let cache_write_tokens = total_usage.as_ref().and_then(|u| u.cache_write_tokens);
         // Prepend memory retrieval tag (if any) so it persists in DB
         let mut saved_content = if content_prefix.is_empty() {
             total_content.clone()
@@ -587,6 +591,8 @@ fn spawn_stream_task(
                 token_count: Set(token_count.map(|v| v as i64)),
                 prompt_tokens: Set(prompt_tokens.map(|v| v as i64)),
                 completion_tokens: Set(completion_tokens.map(|v| v as i64)),
+                cache_read_tokens: Set(cache_read_tokens.map(|v| v as i64)),
+                cache_write_tokens: Set(cache_write_tokens.map(|v| v as i64)),
                 thinking: Set(None), // thinking is now embedded in content as <think> tags
                 tool_calls_json: Set(final_tool_calls_json),
                 status: Set(persisted_status.to_string()),

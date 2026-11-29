@@ -88,6 +88,8 @@ pub(crate) fn message_from_entity(m: messages::Model) -> Result<Message> {
         status: m.status,
         tokens_per_second: m.tokens_per_second,
         first_token_latency_ms: m.first_token_latency_ms,
+        cache_read_tokens: m.cache_read_tokens.map(|v| v as u32),
+        cache_write_tokens: m.cache_write_tokens.map(|v| v as u32),
     })
 }
 
@@ -718,6 +720,8 @@ pub async fn update_message_usage(
     id: &str,
     prompt_tokens: Option<i64>,
     completion_tokens: Option<i64>,
+    cache_read_tokens: Option<i64>,
+    cache_write_tokens: Option<i64>,
 ) -> Result<()> {
     let row = messages::Entity::find_by_id(id)
         .one(db)
@@ -730,6 +734,12 @@ pub async fn update_message_usage(
     }
     if let Some(ct) = completion_tokens {
         am.completion_tokens = Set(Some(ct));
+    }
+    if let Some(cr) = cache_read_tokens {
+        am.cache_read_tokens = Set(Some(cr));
+    }
+    if let Some(cw) = cache_write_tokens {
+        am.cache_write_tokens = Set(Some(cw));
     }
     am.update(db).await?;
     Ok(())
@@ -1204,6 +1214,8 @@ pub async fn create_tool_result_message(
         status: Set("complete".to_string()),
         tokens_per_second: Set(None),
         first_token_latency_ms: Set(None),
+        cache_read_tokens: Set(None),
+        cache_write_tokens: Set(None),
     }
     .insert(db)
     .await?;
@@ -1244,6 +1256,8 @@ pub async fn create_assistant_tool_call_message(
         status: Set("complete".to_string()),
         tokens_per_second: Set(None),
         first_token_latency_ms: Set(None),
+        cache_read_tokens: Set(None),
+        cache_write_tokens: Set(None),
     }
     .insert(db)
     .await?;
@@ -1263,6 +1277,8 @@ pub async fn get_conversation_stats(
         total_assistant_messages: i64,
         total_prompt_tokens: i64,
         total_completion_tokens: i64,
+        total_cache_read_tokens: Option<i64>,
+        total_cache_miss_tokens: Option<i64>,
         avg_tokens_per_second: Option<f64>,
         avg_first_token_latency_ms: Option<f64>,
         avg_response_time_ms: Option<f64>,
@@ -1271,10 +1287,16 @@ pub async fn get_conversation_stats(
     let sql = r#"
         SELECT
             COUNT(*) AS total_messages,
-            SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END) AS total_user_messages,
-            SUM(CASE WHEN role = 'assistant' THEN 1 ELSE 0 END) AS total_assistant_messages,
+            COALESCE(SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END), 0) AS total_user_messages,
+            COALESCE(SUM(CASE WHEN role = 'assistant' THEN 1 ELSE 0 END), 0) AS total_assistant_messages,
             COALESCE(SUM(prompt_tokens), 0) AS total_prompt_tokens,
             COALESCE(SUM(completion_tokens), 0) AS total_completion_tokens,
+            SUM(cache_read_tokens) AS total_cache_read_tokens,
+            SUM(CASE
+                WHEN cache_read_tokens IS NOT NULL AND prompt_tokens IS NOT NULL
+                THEN MAX(prompt_tokens - cache_read_tokens, 0)
+                ELSE NULL
+            END) AS total_cache_miss_tokens,
             AVG(CASE WHEN tokens_per_second IS NOT NULL AND tokens_per_second > 0 THEN tokens_per_second ELSE NULL END) AS avg_tokens_per_second,
             AVG(CASE WHEN first_token_latency_ms IS NOT NULL THEN first_token_latency_ms ELSE NULL END) AS avg_first_token_latency_ms,
             AVG(CASE
@@ -1299,6 +1321,8 @@ pub async fn get_conversation_stats(
         total_assistant_messages: 0,
         total_prompt_tokens: 0,
         total_completion_tokens: 0,
+        total_cache_read_tokens: None,
+        total_cache_miss_tokens: None,
         avg_tokens_per_second: None,
         avg_first_token_latency_ms: None,
         avg_response_time_ms: None,
@@ -1314,6 +1338,8 @@ pub async fn get_conversation_stats(
         total_prompt_tokens: total_prompt,
         total_completion_tokens: total_completion,
         total_tokens: total_prompt + total_completion,
+        total_cache_read_tokens: row.total_cache_read_tokens.map(|v| v.max(0) as u64),
+        total_cache_miss_tokens: row.total_cache_miss_tokens.map(|v| v.max(0) as u64),
         avg_tokens_per_second: row.avg_tokens_per_second,
         avg_first_token_latency_ms: row.avg_first_token_latency_ms,
         avg_response_time_ms: row.avg_response_time_ms,
@@ -1357,6 +1383,8 @@ mod tests {
             status: status.to_string(),
             tokens_per_second: None,
             first_token_latency_ms: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         }
     }
 
@@ -1413,6 +1441,42 @@ mod tests {
             .iter()
             .map(|message| message.content.as_str())
             .collect()
+    }
+
+    #[tokio::test]
+    async fn conversation_stats_aggregate_cache_tokens_only_where_reported() {
+        let h = create_test_pool().await.unwrap();
+        let db = &h.conn;
+        let conv = conversation::create_conversation(db, "Cache Stats", "model-1", "prov-1", None)
+            .await
+            .unwrap();
+
+        let empty = get_conversation_stats(db, &conv.id).await.unwrap();
+        assert_eq!(empty.total_cache_read_tokens, None);
+        assert_eq!(empty.total_cache_miss_tokens, None);
+
+        let cached = create_message(db, &conv.id, MessageRole::Assistant, "a", &[], None, 0)
+            .await
+            .unwrap();
+        update_message_usage(db, &cached.id, Some(1000), Some(20), Some(800), Some(50))
+            .await
+            .unwrap();
+        // A message without cache data contributes to input but not to hit/miss.
+        let uncached = create_message(db, &conv.id, MessageRole::Assistant, "b", &[], None, 0)
+            .await
+            .unwrap();
+        update_message_usage(db, &uncached.id, Some(300), Some(10), None, None)
+            .await
+            .unwrap();
+
+        let persisted = get_message(db, &cached.id).await.unwrap();
+        assert_eq!(persisted.cache_read_tokens, Some(800));
+        assert_eq!(persisted.cache_write_tokens, Some(50));
+
+        let stats = get_conversation_stats(db, &conv.id).await.unwrap();
+        assert_eq!(stats.total_prompt_tokens, 1300);
+        assert_eq!(stats.total_cache_read_tokens, Some(800));
+        assert_eq!(stats.total_cache_miss_tokens, Some(200));
     }
 
     #[tokio::test]

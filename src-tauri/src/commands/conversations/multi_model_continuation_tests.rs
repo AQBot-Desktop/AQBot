@@ -23,6 +23,8 @@ mod multi_model_continuation_tests {
             status: "complete".into(),
             tokens_per_second: None,
             first_token_latency_ms: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         }
     }
 

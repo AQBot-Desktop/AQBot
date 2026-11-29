@@ -128,11 +128,23 @@ pub struct ChatResponse {
     pub tool_calls: Option<Vec<ToolCall>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Normalized token usage across providers.
+///
+/// `prompt_tokens` is always the *total* input, including any cached portions.
+/// Providers whose native usage excludes cached input (e.g. Anthropic, Bedrock)
+/// must add the cache read/write counts back when normalizing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenUsage {
     pub prompt_tokens: u32,
     pub completion_tokens: u32,
     pub total_tokens: u32,
+    /// Prompt tokens served from the provider's prompt cache (subset of `prompt_tokens`).
+    /// `None` when the provider did not report cache usage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_read_tokens: Option<u32>,
+    /// Prompt tokens written into the provider's prompt cache (subset of `prompt_tokens`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

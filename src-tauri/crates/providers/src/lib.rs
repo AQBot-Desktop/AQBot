@@ -18,6 +18,7 @@ pub mod registry;
 pub mod siliconflow;
 pub mod sse;
 pub mod stream_task;
+mod usage;
 pub mod voyage;
 pub mod xai;
 

@@ -102,6 +102,23 @@ struct ResponsesUsage {
     output_tokens: u32,
     #[serde(default)]
     total_tokens: u32,
+    /// `{ "cached_tokens": N }`; kept raw so unexpected shapes never fail parsing.
+    #[serde(default)]
+    input_tokens_details: Option<serde_json::Value>,
+}
+
+impl ResponsesUsage {
+    fn to_token_usage(&self) -> TokenUsage {
+        let (cache_read_tokens, cache_write_tokens) =
+            crate::usage::openai_chat_cache_tokens(self.input_tokens_details.as_ref(), None, None);
+        TokenUsage {
+            prompt_tokens: self.input_tokens,
+            completion_tokens: self.output_tokens,
+            total_tokens: self.total_tokens,
+            cache_read_tokens,
+            cache_write_tokens,
+        }
+    }
 }
 
 // --- Streaming event types ---
@@ -692,11 +709,11 @@ impl ResponsesStreamState {
             thinking: None,
             done: true,
             is_final: None,
-            usage: event.response.usage.map(|usage| TokenUsage {
-                prompt_tokens: usage.input_tokens,
-                completion_tokens: usage.output_tokens,
-                total_tokens: usage.total_tokens,
-            }),
+            usage: event
+                .response
+                .usage
+                .as_ref()
+                .map(ResponsesUsage::to_token_usage),
             tool_calls: (!tools.is_empty()).then_some(tools),
             finish_reason: Some(finish_reason),
         })
@@ -741,16 +758,9 @@ impl ProviderAdapter for OpenAIResponsesAdapter {
 
         let usage = oai
             .usage
-            .map(|u| TokenUsage {
-                prompt_tokens: u.input_tokens,
-                completion_tokens: u.output_tokens,
-                total_tokens: u.total_tokens,
-            })
-            .unwrap_or(TokenUsage {
-                prompt_tokens: 0,
-                completion_tokens: 0,
-                total_tokens: 0,
-            });
+            .as_ref()
+            .map(ResponsesUsage::to_token_usage)
+            .unwrap_or_default();
 
         Ok(ChatResponse {
             id: oai.id.unwrap_or_default(),
@@ -922,6 +932,21 @@ impl ProviderAdapter for OpenAIResponsesAdapter {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn responses_usage_reads_input_tokens_details_cached_tokens() {
+        let usage: ResponsesUsage = serde_json::from_value(json!({
+            "input_tokens": 3000,
+            "output_tokens": 40,
+            "total_tokens": 3040,
+            "input_tokens_details": { "cached_tokens": 2048 },
+            "output_tokens_details": { "reasoning_tokens": 0 }
+        }))
+        .unwrap();
+        let usage = usage.to_token_usage();
+        assert_eq!(usage.prompt_tokens, 3000);
+        assert_eq!(usage.cache_read_tokens, Some(2048));
+    }
 
     #[test]
     fn system_messages_become_instructions() {

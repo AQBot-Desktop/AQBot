@@ -435,7 +435,11 @@
       "avgResponseTime": "Avg Response Time",
       "userMessages": "User Messages",
       "assistantMessages": "AI Messages",
-      "avgSpeed": "Avg Speed"
+      "avgSpeed": "Avg Speed",
+      "cacheHitTokens": "Cache hit",
+      "cacheMissTokens": "Cache miss",
+      "cacheWriteTokens": "Cache write",
+      "cacheHitRate": "Cache hit rate"
     },
     "role": {
       "title": "Switch role",

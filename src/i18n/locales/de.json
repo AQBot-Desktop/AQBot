@@ -411,7 +411,11 @@
       "avgResponseTime": "Ø Antwortzeit",
       "userMessages": "Benutzernachrichten",
       "assistantMessages": "KI-Nachrichten",
-      "avgSpeed": "Ø Geschwindigkeit"
+      "avgSpeed": "Ø Geschwindigkeit",
+      "cacheHitTokens": "Cache-Treffer",
+      "cacheMissTokens": "Cache-Fehlschlag",
+      "cacheWriteTokens": "Cache-Schreibvorgang",
+      "cacheHitRate": "Cache-Trefferquote"
     },
     "batchMovedSuccess": "{{count}} Konversationen verschoben",
     "globalSearchPlaceholder": "Suche nach Name oder Inhalt…",

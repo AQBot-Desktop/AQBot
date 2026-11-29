@@ -23,6 +23,31 @@ pub(crate) fn agent_terminal_outcome(
     (ChatStreamTerminalOutcome::Complete, None)
 }
 
+/// Agent usage in AQBot's normalized shape, where `prompt_tokens` includes
+/// cached input (the SDK tracks uncached input and cache reads/writes apart).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NormalizedAgentUsage {
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
+    pub cache_read_tokens: Option<u64>,
+    pub cache_write_tokens: Option<u64>,
+}
+
+pub(crate) fn normalize_agent_usage(usage: &open_agent_sdk::Usage) -> NormalizedAgentUsage {
+    let cache_read = usage.cache_read_input_tokens;
+    let cache_write = usage.cache_creation_input_tokens;
+    // The SDK cannot distinguish "provider reported zero cache hits" from
+    // "provider did not report cache usage", so only claim cache data when a
+    // non-zero count was actually observed.
+    let reported = cache_read > 0 || cache_write > 0;
+    NormalizedAgentUsage {
+        prompt_tokens: usage.input_tokens + cache_read + cache_write,
+        completion_tokens: usage.output_tokens,
+        cache_read_tokens: reported.then_some(cache_read),
+        cache_write_tokens: (cache_write > 0).then_some(cache_write),
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct AgentRunCompletion<'a> {
     pub session_id: &'a str,
@@ -58,9 +83,9 @@ pub(crate) async fn persist_and_release_agent_run(
             None
         }
     };
-    let tokens = input
-        .usage
-        .map(|usage| (usage.input_tokens + usage.output_tokens) as i32)
+    let normalized_usage = input.usage.map(normalize_agent_usage);
+    let tokens = normalized_usage
+        .map(|usage| (usage.prompt_tokens + usage.completion_tokens) as i32)
         .unwrap_or(0);
     if let Err(error) = agent_session::update_agent_session_after_query(
         db,
@@ -75,12 +100,14 @@ pub(crate) async fn persist_and_release_agent_run(
         failures.push(format!("Failed to save Agent session: {error}"));
     }
     if let Some(message_id) = input.assistant_message_id {
-        if let Some(usage) = input.usage {
+        if let Some(usage) = normalized_usage {
             if let Err(error) = message::update_message_usage(
                 db,
                 message_id,
-                Some(usage.input_tokens as i64),
-                Some(usage.output_tokens as i64),
+                Some(usage.prompt_tokens as i64),
+                Some(usage.completion_tokens as i64),
+                usage.cache_read_tokens.map(|v| v as i64),
+                usage.cache_write_tokens.map(|v| v as i64),
             )
             .await
             {
@@ -330,6 +357,54 @@ mod tests {
         assert_eq!(persisted_message.content, "Final answer");
         assert_eq!(persisted_message.status, "complete");
         assert_eq!(persisted_message.completion_tokens, Some(8));
+        assert_eq!(persisted_message.prompt_tokens, Some(5));
+        assert_eq!(persisted_message.cache_read_tokens, None);
+    }
+
+    #[test]
+    fn normalize_agent_usage_adds_cache_back_into_prompt_tokens() {
+        let usage = open_agent_sdk::Usage {
+            input_tokens: 40,
+            output_tokens: 8,
+            cache_read_input_tokens: 900,
+            cache_creation_input_tokens: 60,
+        };
+        assert_eq!(
+            normalize_agent_usage(&usage),
+            NormalizedAgentUsage {
+                prompt_tokens: 1000,
+                completion_tokens: 8,
+                cache_read_tokens: Some(900),
+                cache_write_tokens: Some(60),
+            }
+        );
+    }
+
+    #[test]
+    fn normalize_agent_usage_without_cache_reports_none() {
+        let usage = open_agent_sdk::Usage {
+            input_tokens: 40,
+            output_tokens: 8,
+            ..Default::default()
+        };
+        let normalized = normalize_agent_usage(&usage);
+        assert_eq!(normalized.prompt_tokens, 40);
+        assert_eq!(normalized.cache_read_tokens, None);
+        assert_eq!(normalized.cache_write_tokens, None);
+    }
+
+    #[test]
+    fn normalize_agent_usage_cache_write_only_reports_zero_hits() {
+        let usage = open_agent_sdk::Usage {
+            input_tokens: 40,
+            output_tokens: 8,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 500,
+        };
+        let normalized = normalize_agent_usage(&usage);
+        assert_eq!(normalized.prompt_tokens, 540);
+        assert_eq!(normalized.cache_read_tokens, Some(0));
+        assert_eq!(normalized.cache_write_tokens, Some(500));
     }
 
     #[tokio::test]

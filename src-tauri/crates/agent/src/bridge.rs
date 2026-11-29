@@ -248,11 +248,7 @@ impl LLMProvider for AQBotProviderBridge {
             }
         }
 
-        let usage = final_usage.unwrap_or(TokenUsage {
-            prompt_tokens: 0,
-            completion_tokens: 0,
-            total_tokens: 0,
-        });
+        let usage = final_usage.unwrap_or_default();
 
         let response = aqbot_core::types::ChatResponse {
             id: String::new(),
@@ -555,13 +551,22 @@ fn convert_response(response: aqbot_core::types::ChatResponse) -> ProviderRespon
             role: MessageRole::Assistant,
             content: content_blocks,
         },
-        usage: Usage {
-            input_tokens: response.usage.prompt_tokens as u64,
-            output_tokens: response.usage.completion_tokens as u64,
-            cache_creation_input_tokens: 0,
-            cache_read_input_tokens: 0,
-        },
+        usage: sdk_usage_from_token_usage(&response.usage),
         stop_reason,
+    }
+}
+
+/// Convert AQBot's normalized usage (where `prompt_tokens` includes cached
+/// input) into the SDK's Anthropic-style usage, where `input_tokens` counts
+/// only the uncached portion and cache reads/writes are tracked separately.
+fn sdk_usage_from_token_usage(usage: &TokenUsage) -> Usage {
+    let cache_read = usage.cache_read_tokens.unwrap_or(0) as u64;
+    let cache_write = usage.cache_write_tokens.unwrap_or(0) as u64;
+    Usage {
+        input_tokens: (usage.prompt_tokens as u64).saturating_sub(cache_read + cache_write),
+        output_tokens: usage.completion_tokens as u64,
+        cache_creation_input_tokens: cache_write,
+        cache_read_input_tokens: cache_read,
     }
 }
 
@@ -862,6 +867,7 @@ mod tests {
                         prompt_tokens: 3,
                         completion_tokens: 4,
                         total_tokens: 7,
+                        ..Default::default()
                     }),
                     ..Default::default()
                 }));

@@ -491,6 +491,7 @@ async fn handle_stream(
                                 prompt_tokens: total_prompt,
                                 completion_tokens: total_completion,
                                 total_tokens,
+                                ..Default::default()
                             },
                             chunk.finish_reason,
                         ) {
@@ -1571,6 +1572,7 @@ mod tests {
                 prompt_tokens: 12,
                 completion_tokens: 8,
                 total_tokens: 20,
+                ..Default::default()
             },
             tool_calls: None,
         });
@@ -1609,6 +1611,7 @@ mod tests {
             prompt_tokens: 3,
             completion_tokens: 4,
             total_tokens: 7,
+            ..Default::default()
         };
         for (reason, expected) in [
             (ChatFinishReason::Stop, "stop"),

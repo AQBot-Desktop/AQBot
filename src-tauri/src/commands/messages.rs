@@ -948,6 +948,8 @@ mod ipc_tests {
             status: "complete".to_string(),
             tokens_per_second: None,
             first_token_latency_ms: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
         }
     }
 

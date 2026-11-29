@@ -411,7 +411,11 @@
       "avgResponseTime": "平均耗時",
       "userMessages": "使用者訊息",
       "assistantMessages": "AI 訊息",
-      "avgSpeed": "平均速度"
+      "avgSpeed": "平均速度",
+      "cacheHitTokens": "快取命中",
+      "cacheMissTokens": "未命中快取",
+      "cacheWriteTokens": "快取寫入",
+      "cacheHitRate": "快取命中率"
     },
     "batchMovedSuccess": "已移動 {{count}} 個對話",
     "globalSearchPlaceholder": "搜尋對話名稱或內容…",

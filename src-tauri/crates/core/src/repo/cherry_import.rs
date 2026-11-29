@@ -523,6 +523,8 @@ pub async fn import_cherry_studio_backup_from_path_with_root(
                     status: Set(materialized.status),
                     tokens_per_second: Set(materialized.tokens_per_second),
                     first_token_latency_ms: Set(materialized.first_token_latency_ms),
+                    cache_read_tokens: Set(None),
+                    cache_write_tokens: Set(None),
                 }
                 .insert(&txn)
                 .await?;

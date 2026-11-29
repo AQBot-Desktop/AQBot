@@ -489,8 +489,13 @@ pub struct AgentDonePayload {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentUsagePayload {
+    /// Total input including cached tokens.
     pub input_tokens: u64,
     pub output_tokens: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_read_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2240,9 +2245,14 @@ pub async fn agent_query(
             }
         }
 
-        let usage_payload = final_usage.as_ref().map(|u| AgentUsagePayload {
-            input_tokens: u.input_tokens,
-            output_tokens: u.output_tokens,
+        let usage_payload = final_usage.as_ref().map(|u| {
+            let normalized = super::agent_lifecycle::normalize_agent_usage(u);
+            AgentUsagePayload {
+                input_tokens: normalized.prompt_tokens,
+                output_tokens: normalized.completion_tokens,
+                cache_read_tokens: normalized.cache_read_tokens,
+                cache_write_tokens: normalized.cache_write_tokens,
+            }
         });
 
         let sdk_error = terminal_sdk_error.as_deref().or(final_media_error.as_deref());

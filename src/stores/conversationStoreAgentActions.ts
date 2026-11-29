@@ -7,6 +7,7 @@ import type {
   AgentErrorEvent,
   AgentStreamTextEvent,
   AgentStreamThinkingEvent,
+  AgentUsage,
   Message,
 } from '@/types';
 import { useAgentStore } from './agentStore';
@@ -323,7 +324,7 @@ export function createConversationAgentActions(
         text?: string;
         error?: string | null;
         assistantMessageId?: string;
-        usage?: { input_tokens: number; output_tokens: number };
+        usage?: AgentUsage;
         refresh?: boolean;
       }) => {
         if (finishing || !isCurrentAgentRun()) return;
@@ -349,6 +350,8 @@ export function createConversationAgentActions(
           if (input.usage) {
             messagePatch.prompt_tokens = input.usage.input_tokens;
             messagePatch.completion_tokens = input.usage.output_tokens;
+            messagePatch.cache_read_tokens = input.usage.cache_read_tokens ?? null;
+            messagePatch.cache_write_tokens = input.usage.cache_write_tokens ?? null;
           }
           const apply = (messages: Message[]) => messages.map((message) => message.id === currentMsgId
             ? { ...message, ...messagePatch, ...(input.outcome === 'error'

@@ -526,6 +526,10 @@ export interface Message {
   status: 'complete' | 'partial' | 'error';
   tokens_per_second?: number | null;
   first_token_latency_ms?: number | null;
+  /** Prompt tokens served from the provider's prompt cache (subset of prompt_tokens). */
+  cache_read_tokens?: number | null;
+  /** Prompt tokens written into the provider's prompt cache (subset of prompt_tokens). */
+  cache_write_tokens?: number | null;
 }
 
 export interface MessagePage {
@@ -561,6 +565,9 @@ export interface ConversationStats {
   total_prompt_tokens: number;
   total_completion_tokens: number;
   total_tokens: number;
+  /** Null when no message in the conversation reported cache usage. */
+  total_cache_read_tokens?: number | null;
+  total_cache_miss_tokens?: number | null;
   avg_tokens_per_second: number | null;
   avg_first_token_latency_ms: number | null;
   avg_response_time_ms: number | null;

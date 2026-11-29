@@ -424,6 +424,8 @@ fn extract_gemini_compat_chunk(data: &str) -> Option<ChatStreamChunk> {
         prompt_tokens: usage.prompt_token_count.unwrap_or(0),
         completion_tokens: usage.candidates_token_count.unwrap_or(0),
         total_tokens: usage.total_token_count.unwrap_or(0),
+        cache_read_tokens: usage.cached_content_token_count,
+        cache_write_tokens: None,
     });
     let finish_reason = candidate
         .finish_reason
@@ -464,6 +466,33 @@ struct OpenAIUsage {
     completion_tokens: u32,
     #[serde(default)]
     total_tokens: u32,
+    /// Kept as raw JSON: vendors disagree on the shape, and a mismatch must
+    /// never fail parsing of the whole response.
+    #[serde(default)]
+    prompt_tokens_details: Option<serde_json::Value>,
+    /// DeepSeek cache hit count.
+    #[serde(default)]
+    prompt_cache_hit_tokens: Option<serde_json::Value>,
+    /// Moonshot / Kimi cache hit count.
+    #[serde(default)]
+    cached_tokens: Option<serde_json::Value>,
+}
+
+impl OpenAIUsage {
+    fn to_token_usage(&self) -> TokenUsage {
+        let (cache_read_tokens, cache_write_tokens) = crate::usage::openai_chat_cache_tokens(
+            self.prompt_tokens_details.as_ref(),
+            self.prompt_cache_hit_tokens.as_ref(),
+            self.cached_tokens.as_ref(),
+        );
+        TokenUsage {
+            prompt_tokens: self.prompt_tokens,
+            completion_tokens: self.completion_tokens,
+            total_tokens: self.total_tokens,
+            cache_read_tokens,
+            cache_write_tokens,
+        }
+    }
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -531,6 +560,7 @@ struct GeminiCompatUsageMetadata {
     prompt_token_count: Option<u32>,
     candidates_token_count: Option<u32>,
     total_token_count: Option<u32>,
+    cached_content_token_count: Option<u32>,
 }
 
 // --- Embedding types ---
@@ -968,6 +998,51 @@ mod tests {
     use crate::glm::GLMPolicy;
     use crate::openai::OpenAIPolicy;
     use crate::siliconflow::SiliconFlowPolicy;
+
+    fn parse_usage(value: serde_json::Value) -> TokenUsage {
+        serde_json::from_value::<OpenAIUsage>(value)
+            .expect("usage should deserialize")
+            .to_token_usage()
+    }
+
+    #[test]
+    fn openai_usage_reads_prompt_tokens_details_cached_tokens() {
+        let usage = parse_usage(serde_json::json!({
+            "prompt_tokens": 2000,
+            "completion_tokens": 50,
+            "total_tokens": 2050,
+            "prompt_tokens_details": { "cached_tokens": 1536, "audio_tokens": 0 }
+        }));
+        assert_eq!(usage.prompt_tokens, 2000);
+        assert_eq!(usage.cache_read_tokens, Some(1536));
+        assert_eq!(usage.cache_write_tokens, None);
+    }
+
+    #[test]
+    fn openai_usage_reads_deepseek_cache_hit_tokens() {
+        let usage = parse_usage(serde_json::json!({
+            "prompt_tokens": 1000,
+            "completion_tokens": 10,
+            "total_tokens": 1010,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 232
+        }));
+        assert_eq!(usage.cache_read_tokens, Some(768));
+    }
+
+    #[test]
+    fn openai_usage_tolerates_unexpected_cache_shapes() {
+        let usage = parse_usage(serde_json::json!({
+            "prompt_tokens": 10,
+            "completion_tokens": 2,
+            "total_tokens": 12,
+            "prompt_tokens_details": null,
+            "cached_tokens": "n/a"
+        }));
+        assert_eq!(usage.prompt_tokens, 10);
+        assert_eq!(usage.cache_read_tokens, None);
+        assert_eq!(usage.cache_write_tokens, None);
+    }
     use crate::xai::XAIPolicy;
     use serde_json::json;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1900,16 +1975,9 @@ where
 
         let usage = oai
             .usage
-            .map(|u| TokenUsage {
-                prompt_tokens: u.prompt_tokens,
-                completion_tokens: u.completion_tokens,
-                total_tokens: u.total_tokens,
-            })
-            .unwrap_or(TokenUsage {
-                prompt_tokens: 0,
-                completion_tokens: 0,
-                total_tokens: 0,
-            });
+            .as_ref()
+            .map(OpenAIUsage::to_token_usage)
+            .unwrap_or_default();
 
         let response_id = oai.id.clone();
         let tool_calls = msg
@@ -2044,11 +2112,7 @@ where
                 latest_usage = parsed
                     .usage
                     .as_ref()
-                    .map(|usage| TokenUsage {
-                        prompt_tokens: usage.prompt_tokens,
-                        completion_tokens: usage.completion_tokens,
-                        total_tokens: usage.total_tokens,
-                    })
+                    .map(OpenAIUsage::to_token_usage)
                     .or(latest_usage);
                 if let Some(choice) = parsed.choices.first() {
                     if let Some(reason) = choice.finish_reason.as_deref() {
@@ -2070,11 +2134,7 @@ where
                         }
                     }
 
-                    let usage = parsed.usage.map(|u| TokenUsage {
-                        prompt_tokens: u.prompt_tokens,
-                        completion_tokens: u.completion_tokens,
-                        total_tokens: u.total_tokens,
-                    });
+                    let usage = parsed.usage.as_ref().map(OpenAIUsage::to_token_usage);
                     let content = choice
                         .delta
                         .as_ref()
@@ -2138,11 +2198,7 @@ where
                         thinking: None,
                         done: false,
                         is_final: None,
-                        usage: Some(TokenUsage {
-                            prompt_tokens: u.prompt_tokens,
-                            completion_tokens: u.completion_tokens,
-                            total_tokens: u.total_tokens,
-                        }),
+                        usage: Some(u.to_token_usage()),
                         tool_calls: None,
                         finish_reason: None,
                     }));

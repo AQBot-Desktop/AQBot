@@ -100,6 +100,8 @@ impl MultiModelTurnAdapter for ConversationTurnAdapter {
             status: Set("error".to_string()),
             tokens_per_second: Set(None),
             first_token_latency_ms: Set(None),
+            cache_read_tokens: Set(None),
+            cache_write_tokens: Set(None),
         })
         .insert(&state.sea_db)
         .await

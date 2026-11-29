@@ -241,6 +241,8 @@ pub async fn import_chatgpt_export_from_path(
                 status: Set(message.status),
                 tokens_per_second: Set(None),
                 first_token_latency_ms: Set(None),
+                cache_read_tokens: Set(None),
+                cache_write_tokens: Set(None),
             }
             .insert(&txn)
             .await?;
