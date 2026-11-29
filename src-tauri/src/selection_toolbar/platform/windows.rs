@@ -20,53 +20,62 @@ use uiautomation::{
 };
 use windows::core::PWSTR;
 use windows::Win32::{
-    Foundation::{CloseHandle, HANDLE, HGLOBAL, LPARAM, LRESULT, WPARAM},
+    Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM},
     System::{
-        DataExchange::{
-            CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
-            IsClipboardFormatAvailable, OpenClipboard, SetClipboardData,
-        },
-        Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE},
         Threading::{GetCurrentThreadId, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
         Variant::VT_R8,
     },
     UI::{
         Input::KeyboardAndMouse::{
-            MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT,
-            KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, MAPVK_VK_TO_VSC, VIRTUAL_KEY,
-            VK_C, VK_CONTROL, VK_ESCAPE,
+            GetAsyncKeyState, GetDoubleClickTime, MapVirtualKeyW, SendInput, INPUT, INPUT_0,
+            INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE,
+            MAPVK_VK_TO_VSC, VIRTUAL_KEY, VK_C, VK_CONTROL, VK_ESCAPE, VK_LWIN, VK_MENU, VK_RWIN,
+            VK_SHIFT,
         },
         WindowsAndMessaging::{
-            CallNextHookEx, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
-            PeekMessageW, PostThreadMessageW, SendMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
-            KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE, WH_KEYBOARD_LL, WH_MOUSE_LL,
-            WM_COPY, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_QUIT,
-            WM_RBUTTONDOWN,
+            CallNextHookEx, GetAncestor, GetForegroundWindow, GetMessageW, GetSystemMetrics,
+            GetWindowThreadProcessId, PeekMessageW, PostThreadMessageW, SendMessageW,
+            SetWindowsHookExW, UnhookWindowsHookEx, WindowFromPoint, GA_ROOT, KBDLLHOOKSTRUCT, MSG,
+            MSLLHOOKSTRUCT, PM_NOREMOVE, SM_CXDOUBLECLK, SM_CYDOUBLECLK, WH_KEYBOARD_LL,
+            WH_MOUSE_LL, WM_COPY, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+            WM_MOUSEMOVE, WM_QUIT, WM_RBUTTONDOWN,
         },
     },
 };
 
-use super::{
-    is_windows_copy_target_active, should_try_windows_clipboard_fallback, DismissReason,
-    PlatformEvent, PlatformMonitorHandle, PlatformStartError,
+use super::windows_clipboard_policy::{
+    clipboard_fallback_decision, is_windows_copy_target_active, ClipboardFallbackCandidate,
+    ClipboardFallbackDecision, DoubleClickLimits, GesturePoint, SelectionGestureTracker,
 };
+use super::{DismissReason, PlatformEvent, PlatformMonitorHandle, PlatformStartError};
 use crate::selection_toolbar::{
     is_actionable_selection_text, PermissionSettingsOutcome, PermissionState, RuntimeError,
     ScreenPoint, ScreenRect, SelectionAnchorKind, SelectionObservation,
 };
 
+#[path = "windows_clipboard.rs"]
+mod clipboard;
+use clipboard::{ClipboardSnapshot, SnapshotError};
+
 const SELECTION_PROBE_DELAYS_MS: [u64; 3] = [80, 150, 400];
 const CLIPBOARD_FALLBACK_INTERVAL_MS: u64 = 5;
 const CLIPBOARD_FALLBACK_TIMEOUT_MS: u64 = 350;
-const CF_UNICODETEXT: u32 = 13;
+
+/// State owned by the low-level hook thread; hook callbacks run on that
+/// thread's message loop, so a thread-local needs no locking.
+struct GlobalHookContext {
+    sender: UnboundedSender<PlatformEvent>,
+    settings: watch::Receiver<SelectionToolbarSettings>,
+    gesture: SelectionGestureTracker,
+}
+
 thread_local! {
-    static GLOBAL_EVENT_SENDER: RefCell<Option<UnboundedSender<PlatformEvent>>> =
-        const { RefCell::new(None) };
+    static GLOBAL_HOOK_CONTEXT: RefCell<Option<GlobalHookContext>> = const { RefCell::new(None) };
 }
 
 pub fn start_monitor(
     sender: UnboundedSender<PlatformEvent>,
-    _settings: watch::Receiver<SelectionToolbarSettings>,
+    settings: watch::Receiver<SelectionToolbarSettings>,
 ) -> Result<PlatformMonitorHandle, PlatformStartError> {
     let (stop_sender, stop_receiver) = std::sync::mpsc::channel();
     let (ready_sender, ready_receiver) = std::sync::mpsc::sync_channel(1);
@@ -136,7 +145,8 @@ pub fn start_monitor(
 
     match ready_receiver.recv() {
         Ok(Ok(())) => {
-            let (global_stop, global_thread) = match start_global_dismiss_listener(sender) {
+            let (global_stop, global_thread) = match start_global_dismiss_listener(sender, settings)
+            {
                 Ok(listener) => listener,
                 Err(error) => {
                     let _ = stop_sender.send(());
@@ -164,13 +174,25 @@ pub fn start_monitor(
 
 fn start_global_dismiss_listener(
     sender: UnboundedSender<PlatformEvent>,
+    settings: watch::Receiver<SelectionToolbarSettings>,
 ) -> Result<(impl FnOnce() + Send + 'static, thread::JoinHandle<()>), PlatformStartError> {
     let (ready_sender, ready_receiver) = std::sync::mpsc::sync_channel(1);
     let thread = thread::Builder::new()
         .name("selection-toolbar-global-events".into())
         .spawn(move || {
-            GLOBAL_EVENT_SENDER.with(|slot| {
-                *slot.borrow_mut() = Some(sender);
+            let double_click = unsafe {
+                DoubleClickLimits::new(
+                    GetDoubleClickTime(),
+                    GetSystemMetrics(SM_CXDOUBLECLK),
+                    GetSystemMetrics(SM_CYDOUBLECLK),
+                )
+            };
+            GLOBAL_HOOK_CONTEXT.with(|slot| {
+                *slot.borrow_mut() = Some(GlobalHookContext {
+                    sender,
+                    settings,
+                    gesture: SelectionGestureTracker::new(double_click),
+                });
             });
             let keyboard_hook =
                 match unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), None, 0) } {
@@ -198,7 +220,7 @@ fn start_global_dismiss_listener(
             while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {}
             let _ = unsafe { UnhookWindowsHookEx(mouse_hook) };
             let _ = unsafe { UnhookWindowsHookEx(keyboard_hook) };
-            GLOBAL_EVENT_SENDER.with(|slot| {
+            GLOBAL_HOOK_CONTEXT.with(|slot| {
                 *slot.borrow_mut() = None;
             });
         })
@@ -217,9 +239,11 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
     if code >= 0 && wparam.0 as u32 == WM_KEYDOWN {
         let event = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if event.vkCode == u32::from(VK_ESCAPE.0) {
-            GLOBAL_EVENT_SENDER.with(|slot| {
-                if let Some(sender) = slot.borrow().as_ref() {
-                    let _ = sender.send(PlatformEvent::Dismiss(DismissReason::Escape));
+            GLOBAL_HOOK_CONTEXT.with(|slot| {
+                if let Some(context) = slot.borrow().as_ref() {
+                    let _ = context
+                        .sender
+                        .send(PlatformEvent::Dismiss(DismissReason::Escape));
                 }
             });
         }
@@ -230,32 +254,55 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
 unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 {
         let event = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        let point = ScreenPoint {
-            x: f64::from(event.pt.x),
-            y: f64::from(event.pt.y),
-        };
-        match wparam.0 as u32 {
-            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN => {
-                GLOBAL_EVENT_SENDER.with(|slot| {
-                    if let Some(sender) = slot.borrow().as_ref() {
-                        let _ = sender.send(PlatformEvent::GlobalPointerDown(point));
-                    }
-                });
+        let message = wparam.0 as u32;
+        GLOBAL_HOOK_CONTEXT.with(|slot| {
+            if let Some(context) = slot.borrow_mut().as_mut() {
+                handle_mouse_event(context, message, event);
             }
-            WM_LBUTTONUP => {
-                GLOBAL_EVENT_SENDER.with(|slot| {
-                    if let Some(sender) = slot.borrow().as_ref() {
-                        schedule_selection_probe(sender.clone(), point);
-                    }
-                });
-            }
-            _ => {}
-        }
+        });
     }
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
-fn schedule_selection_probe(sender: UnboundedSender<PlatformEvent>, point: ScreenPoint) {
+/// Runs inside the low-level hook, which the system times out if it blocks:
+/// only bookkeeping and channel sends happen here.
+fn handle_mouse_event(context: &mut GlobalHookContext, message: u32, event: &MSLLHOOKSTRUCT) {
+    let point = ScreenPoint {
+        x: f64::from(event.pt.x),
+        y: f64::from(event.pt.y),
+    };
+    let gesture_point = GesturePoint::new(point.x, point.y);
+    match message {
+        WM_MOUSEMOVE => context.gesture.on_mouse_move(gesture_point),
+        WM_LBUTTONDOWN => {
+            context
+                .gesture
+                .on_left_mouse_down(gesture_point, event.time);
+            let _ = context.sender.send(PlatformEvent::GlobalPointerDown(point));
+        }
+        WM_RBUTTONDOWN | WM_MBUTTONDOWN => {
+            context.gesture.on_other_mouse_down();
+            let _ = context.sender.send(PlatformEvent::GlobalPointerDown(point));
+        }
+        WM_LBUTTONUP => {
+            let gesture_eligible = context.gesture.on_left_mouse_up(gesture_point);
+            schedule_selection_probe(
+                context.sender.clone(),
+                context.settings.clone(),
+                point,
+                gesture_eligible,
+            );
+        }
+        _ => {}
+    }
+}
+
+fn schedule_selection_probe(
+    sender: UnboundedSender<PlatformEvent>,
+    settings: watch::Receiver<SelectionToolbarSettings>,
+    point: ScreenPoint,
+    gesture_eligible: bool,
+) {
     thread::spawn(move || {
         let started = Instant::now();
         for (attempt, delay_ms) in SELECTION_PROBE_DELAYS_MS.iter().copied().enumerate() {
@@ -273,17 +320,33 @@ fn schedule_selection_probe(sender: UnboundedSender<PlatformEvent>, point: Scree
                     return;
                 }
                 None => {
-                    // WeChat 4.x often has no TextPattern at all — escalate to
+                    // WeChat and office suites (WPS, ONLYOFFICE, LibreOffice)
+                    // never expose their selection to UIA — escalate to the
                     // clipboard after the first miss instead of waiting ~630ms.
-                    let process_id = foreground_process_id();
-                    let process_name = process_id.and_then(process_image_basename);
-                    let escalate =
-                        should_try_windows_clipboard_fallback(attempt, process_name.as_deref());
-                    if escalate {
+                    let target_process_id = foreground_process_id();
+                    let target_process_name = target_process_id.and_then(process_image_basename);
+                    let candidate = ClipboardFallbackCandidate {
+                        attempt,
+                        gesture_eligible,
+                        target_process_id,
+                        target_process_name: target_process_name.as_deref(),
+                        pointer_process_id: root_window_process_id_at(point),
+                    };
+                    let decision = clipboard_fallback_decision(&candidate, &settings.borrow());
+                    tracing::debug!(
+                        platform = "windows",
+                        attempt = attempt + 1,
+                        gesture_eligible,
+                        process = target_process_name.as_deref().unwrap_or_default(),
+                        ?decision,
+                        "[selection-toolbar-diagnostics] clipboard_fallback_decision"
+                    );
+                    if decision == ClipboardFallbackDecision::Allow {
                         let clipboard_started = Instant::now();
-                        if let Some(observation) =
-                            try_clipboard_selection_fallback(point, process_id.unwrap_or_default())
-                        {
+                        if let Some(observation) = try_clipboard_selection_fallback(
+                            point,
+                            target_process_id.unwrap_or_default(),
+                        ) {
                             tracing::debug!(
                                 platform = "windows",
                                 attempt = attempt + 1,
@@ -525,7 +588,30 @@ fn try_clipboard_selection_fallback(
     pointer: ScreenPoint,
     target_process_id: u32,
 ) -> Option<SelectionObservation> {
-    let previous = read_clipboard_text();
+    if modifier_keys_down() {
+        tracing::debug!(
+            platform = "windows",
+            reason = "modifier_keys_down",
+            "[selection-toolbar-diagnostics] clipboard_fallback_skipped"
+        );
+        return None;
+    }
+    // The user's clipboard must survive the synthetic copy; if it cannot be
+    // captured completely, leave it untouched and skip the fallback.
+    let snapshot = match ClipboardSnapshot::capture() {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            tracing::debug!(
+                platform = "windows",
+                reason = match error {
+                    SnapshotError::Busy => "clipboard_busy",
+                    SnapshotError::TooLarge => "clipboard_too_large",
+                },
+                "[selection-toolbar-diagnostics] clipboard_fallback_skipped"
+            );
+            return None;
+        }
+    };
 
     // Prefer Ctrl+C (works for most custom UIs). Try virtual-key then scan-code
     // forms, then WM_COPY for classic edit controls.
@@ -534,7 +620,7 @@ fn try_clipboard_selection_fallback(
         if !is_copy_target_active(target_process_id) {
             break;
         }
-        let sequence_before = unsafe { GetClipboardSequenceNumber() };
+        let sequence_before = clipboard::sequence_number();
         if !post_control_copy(target_process_id, use_scancode) {
             continue;
         }
@@ -544,17 +630,19 @@ fn try_clipboard_selection_fallback(
         }
     }
     if text.is_none() {
-        let sequence_before_wm = unsafe { GetClipboardSequenceNumber() };
+        let sequence_before_wm = clipboard::sequence_number();
         if post_wm_copy(target_process_id) {
             text = wait_for_clipboard_text(sequence_before_wm);
         }
     }
 
-    let Some(text) = text else {
-        restore_clipboard_text(previous.as_deref());
-        return None;
-    };
-    restore_clipboard_text(previous.as_deref());
+    if !snapshot.restore_if_changed() {
+        tracing::warn!(
+            platform = "windows",
+            "[selection-toolbar-diagnostics] clipboard_restore_incomplete"
+        );
+    }
+    let text = text?;
     if !is_actionable_selection_text(&text) {
         return None;
     }
@@ -594,7 +682,7 @@ fn is_copy_target_active(target_process_id: u32) -> bool {
 }
 
 fn post_control_copy(target_process_id: u32, use_scancode: bool) -> bool {
-    if !is_copy_target_active(target_process_id) {
+    if !is_copy_target_active(target_process_id) || modifier_keys_down() {
         return false;
     }
     // Virtual-key and scan-code forms: some apps only honour one of the two.
@@ -654,10 +742,10 @@ fn wait_for_clipboard_text(sequence_before: u32) -> Option<String> {
     while elapsed < CLIPBOARD_FALLBACK_TIMEOUT_MS {
         thread::sleep(Duration::from_millis(CLIPBOARD_FALLBACK_INTERVAL_MS));
         elapsed = elapsed.saturating_add(CLIPBOARD_FALLBACK_INTERVAL_MS);
-        if unsafe { GetClipboardSequenceNumber() } == sequence_before {
+        if clipboard::sequence_number() == sequence_before {
             continue;
         }
-        let Some(text) = read_clipboard_text() else {
+        let Some(text) = clipboard::read_text() else {
             continue;
         };
         if is_actionable_selection_text(&text) {
@@ -667,64 +755,31 @@ fn wait_for_clipboard_text(sequence_before: u32) -> Option<String> {
     None
 }
 
-fn read_clipboard_text() -> Option<String> {
-    unsafe {
-        OpenClipboard(None).ok()?;
-        let result = (|| {
-            if IsClipboardFormatAvailable(CF_UNICODETEXT).is_err() {
-                return None;
-            }
-            let handle = GetClipboardData(CF_UNICODETEXT).ok()?;
-            if handle.0.is_null() {
-                return None;
-            }
-            let locked = GlobalLock(HGLOBAL(handle.0));
-            if locked.is_null() {
-                return None;
-            }
-            let wide = locked as *const u16;
-            let mut len = 0usize;
-            while *wide.add(len) != 0 {
-                len += 1;
-                if len > 1_000_000 {
-                    break;
-                }
-            }
-            let text = String::from_utf16_lossy(std::slice::from_raw_parts(wide, len));
-            let _ = GlobalUnlock(HGLOBAL(handle.0));
-            Some(text)
-        })();
-        let _ = CloseClipboard();
-        result
-    }
+/// A held modifier would turn the injected Ctrl+C into another shortcut — for
+/// example Ctrl+Alt+C after an Alt+drag block selection inserts © in Word.
+fn modifier_keys_down() -> bool {
+    [VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN]
+        .iter()
+        .any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
 }
 
-fn restore_clipboard_text(previous: Option<&str>) {
+/// Process owning the top-level window under `point`, so a release over
+/// another window (including our own toolbar) never copies from the
+/// foreground app.
+fn root_window_process_id_at(point: ScreenPoint) -> Option<u32> {
     unsafe {
-        if OpenClipboard(None).is_err() {
-            return;
+        let hit = WindowFromPoint(POINT {
+            x: point.x as i32,
+            y: point.y as i32,
+        });
+        if hit.0.is_null() {
+            return None;
         }
-        let _ = EmptyClipboard();
-        if let Some(text) = previous {
-            let mut wide: Vec<u16> = text.encode_utf16().collect();
-            wide.push(0);
-            let bytes = wide.len() * 2;
-            if let Ok(handle) = GlobalAlloc(GMEM_MOVEABLE, bytes) {
-                if !handle.0.is_null() {
-                    let locked = GlobalLock(handle);
-                    if !locked.is_null() {
-                        std::ptr::copy_nonoverlapping(
-                            wide.as_ptr() as *const u8,
-                            locked as *mut u8,
-                            bytes,
-                        );
-                        let _ = GlobalUnlock(handle);
-                        let _ = SetClipboardData(CF_UNICODETEXT, Some(HANDLE(handle.0)));
-                    }
-                }
-            }
-        }
-        let _ = CloseClipboard();
+        let root = GetAncestor(hit, GA_ROOT);
+        let window: HWND = if root.0.is_null() { hit } else { root };
+        let mut process_id = 0u32;
+        GetWindowThreadProcessId(window, Some(&mut process_id));
+        (process_id != 0).then_some(process_id)
     }
 }
 
