@@ -196,7 +196,7 @@ pub async fn acp_prompt(
         launch.file.general.permission_default.as_str(),
         "full_access" | "auto_approve"
     );
-    let cwd = PathBuf::from(&project.root_path);
+    let cwd = managed_workspace_cwd(&project)?;
     let rt = runtime();
 
     // Initialization is both a launch preflight and the authoritative source

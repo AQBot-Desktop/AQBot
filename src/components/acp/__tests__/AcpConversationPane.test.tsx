@@ -328,6 +328,66 @@ describe('AcpConversationPane', () => {
     });
   });
 
+  it.each([
+    { name: 'isComposing', key: 'Enter', keyCode: 13 },
+    { name: 'Process key', key: 'Process', keyCode: 13 },
+    { name: 'keyCode 229', key: 'Enter', keyCode: 229 },
+  ])('does not send a composing IME Enter ($name)', async ({ name, key, keyCode }) => {
+    useAcpStore.setState({
+      runningByThread: { 'thread-1': false },
+      statusByThread: {},
+    });
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'acp_git_info') return { branch: null, branches: [], isRepo: false };
+      if (command === 'acp_prepare_session') return sessionSnapshot;
+      if (command === 'acp_prompt') {
+        return {
+          userMessage: {
+            id: 'ime-user',
+            thread_id: 'thread-1',
+            role: 'user',
+            content: 'nihao',
+            status: 'done',
+            attachments: [],
+            created_at: '2026-08-08T00:00:01Z',
+          },
+          assistantMessage: {
+            id: 'ime-assistant',
+            thread_id: 'thread-1',
+            role: 'assistant',
+            content: '',
+            status: 'streaming',
+            attachments: [],
+            created_at: '2026-08-08T00:00:02Z',
+          },
+        };
+      }
+      throw new Error(`Unexpected invoke: ${command}`);
+    });
+    render(
+      <App>
+        <AcpConversationPane />
+      </App>,
+    );
+    const textarea = screen.getByPlaceholderText('做点什么…');
+    fireEvent.change(textarea, { target: { value: 'nihao' } });
+
+    const composingEnter = createEvent.keyDown(textarea, { key, keyCode });
+    if (name === 'isComposing') {
+      Object.defineProperty(composingEnter, 'isComposing', { value: true });
+    }
+    fireEvent(textarea, composingEnter);
+
+    expect(invokeMock).not.toHaveBeenCalledWith('acp_prompt', expect.anything());
+    expect(textarea).toHaveValue('nihao');
+
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith(
+      'acp_prompt',
+      expect.objectContaining({ threadId: 'thread-1', prompt: 'nihao' }),
+    ));
+  });
+
   it('keeps the stop control visible when the persisted assistant row is still streaming', async () => {
     useAcpStore.setState({
       runningByThread: { 'thread-1': false },
