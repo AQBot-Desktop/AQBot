@@ -34,7 +34,7 @@ import {
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..", "..");
 const tauriDir = path.join(repoRoot, "src-tauri");
-const identity = "AQBot Dev";
+const identity = process.env.AQBOT_DEV_SIGNING_IDENTITY;
 const bundleIdentifier = DEV_BUNDLE_IDENTIFIER;
 
 function fail(message) {
@@ -258,6 +258,9 @@ function launch(bundle, executable, appArgs) {
 }
 
 if (process.platform !== "darwin") fail("The AQBot development runner only supports macOS.");
+if (!identity) {
+  fail("AQBOT_DEV_SIGNING_IDENTITY is not set; start the app with `pnpm dev`.");
+}
 
 const runnerArgs = process.argv.slice(2);
 if (runnerArgs[0] !== "run") {

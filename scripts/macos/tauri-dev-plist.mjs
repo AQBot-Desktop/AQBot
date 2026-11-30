@@ -28,6 +28,8 @@ export function devAppInfoPlist(version) {
   <string>${version}</string>
   <key>LSMinimumSystemVersion</key>
   <string>11.0</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>AQBot uses the microphone for voice chat.</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSPrincipalClass</key>

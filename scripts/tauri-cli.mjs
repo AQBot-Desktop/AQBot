@@ -1,8 +1,10 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { resolveSigningIdentity } from "./macos/signing-identity.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -50,20 +52,16 @@ if (process.platform === "darwin") {
 }
 
 if (process.platform === "darwin" && args[0] === "dev") {
-  const identityCheck = spawnSync(
-    "security",
-    ["find-identity", "-v", "-p", "codesigning"],
-    { encoding: "utf8" },
-  );
-  if (
-    identityCheck.status !== 0
-    || !identityCheck.stdout.split("\n").some((line) => line.includes('"AQBot Dev"'))
-  ) {
+  const identity = resolveSigningIdentity(env.AQBOT_DEV_SIGNING_IDENTITY);
+  if (!identity) {
     console.error(
-      "AQBot Dev code-signing identity is missing. Run `pnpm macos:signing:bootstrap` first.",
+      "No valid \"Developer ID Application\" code-signing identity was found in the keychain. "
+        + "Run `pnpm macos:signing:setup` first, or set AQBOT_DEV_SIGNING_IDENTITY.",
     );
     process.exit(1);
   }
+  env.AQBOT_DEV_SIGNING_IDENTITY = identity.hash;
+  console.log(`Signing AQBot Dev with ${identity.name}`);
 
   const hasRunner = args.some(
     (arg) => arg === "--runner" || arg === "-r" || arg.startsWith("--runner="),
@@ -81,6 +79,19 @@ if (process.platform === "darwin" && args[0] === "dev") {
       identifier: "top.aqbot.desktop.dev",
     }),
   );
+}
+
+if (process.platform === "darwin" && isBundleCommand()
+  && !env.APPLE_SIGNING_IDENTITY && !env.APPLE_CERTIFICATE) {
+  // Local release builds pick up the Developer ID identity from the login
+  // keychain; CI exports APPLE_SIGNING_IDENTITY from its ephemeral keychain.
+  const identity = resolveSigningIdentity();
+  if (identity) {
+    env.APPLE_SIGNING_IDENTITY = identity.name;
+    console.log(`Signing macOS bundle with ${identity.name}`);
+  } else {
+    console.warn("No Developer ID Application identity found; the macOS bundle will not be signed.");
+  }
 }
 
 if (isBundleCommand()) {

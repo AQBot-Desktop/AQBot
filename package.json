@@ -15,7 +15,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:perf": "node scripts/run-perf-tests.mjs",
-    "macos:signing:bootstrap": "node scripts/macos/code-signing.mjs bootstrap",
+    "macos:signing:setup": "node scripts/macos/code-signing.mjs setup",
     "macos:signing:verify": "node scripts/macos/code-signing.mjs verify",
     "bump": "node scripts/bump-version.mjs"
   },
