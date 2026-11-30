@@ -1577,6 +1577,9 @@ export function AcpConversationPane() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.key === 'Process' || e.keyCode === 229) {
+      return;
+    }
     // Shift+Tab toggles plan mode (Codex-style), when the agent advertises plan.
     if (e.key === 'Tab' && e.shiftKey) {
       if ((planOption || planMode) && !planModeToggleDisabled) {
@@ -1585,7 +1588,7 @@ export function AcpConversationPane() {
       }
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       void handleSend();
     }
