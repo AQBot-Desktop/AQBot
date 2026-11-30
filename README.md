@@ -108,20 +108,11 @@ AQBot 是一款本地优先的桌面 AI 工作台，统一多服务商对话、A
 
 ## 常见问题
 
-### macOS 提示"已损坏"或"无法验证开发者"
+### macOS 版本是否经过签名和公证？
 
-AQBot 使用项目自签名的代码签名证书，不是 Apple Developer ID 证书，因此从浏览器下载后 macOS 仍可能弹出以下提示之一：
+是的。macOS 安装包使用 Apple Developer ID 证书签名并通过 Apple 公证，下载后将 AQBot 拖入「应用程序」即可直接打开，无需关闭 Gatekeeper，也无需执行任何终端命令。
 
-- "AQBot" 已损坏，无法打开
-- 无法打开 "AQBot"，因为无法验证开发者
-
-这不需要关闭整个系统的 Gatekeeper。请只放行当前 AQBot 应用：
-
-1. 在 Finder 中按住 Control 点击 `AQBot.app`，选择「打开」，然后再次点击「打开」。
-2. 如果仍被拦截，前往「系统设置 → 隐私与安全性」，在安全性区域找到 AQBot 并点击「仍要打开」。
-3. 再次启动 AQBot。
-
-Gatekeeper 放行与辅助功能授权是两项独立设置。使用划词工具栏时，还需根据 AQBot 内的提示，在「系统设置 → 隐私与安全性 → 辅助功能」中启用 AQBot。
+使用划词工具栏时，请根据 AQBot 内的提示，在「系统设置 → 隐私与安全性 → 辅助功能」中启用 AQBot。从未使用 Developer ID 签名的旧版本升级后，需在该列表中移除旧的 AQBot 并重新添加一次。
 
 ## 社区支持
 - [LinuxDO](https://linux.do)

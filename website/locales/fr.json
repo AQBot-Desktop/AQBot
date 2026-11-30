@@ -188,7 +188,7 @@
     "install_title": "Installation",
     "install_macos_1": "Ouvrez le fichier .dmg téléchargé.",
     "install_macos_2": "Faites glisser AQBot dans le dossier Applications.",
-    "install_macos_3": "Au premier lancement, si macOS le bloque, cliquez sur AQBot.app en maintenant la touche Contrôle enfoncée et choisissez « Ouvrir ».",
+    "install_macos_3": "Lancez AQBot depuis Applications. L'app est notariée par Apple et s'ouvre sans étape supplémentaire.",
     "install_windows_1": "Lancez le programme d'installation .exe ou .msi, ou décompressez le .zip portable où vous voulez.",
     "install_windows_2": "Suivez l'assistant d'installation, puis lancez AQBot depuis le menu Démarrer.",
     "install_windows_3": "Le lancement à l'ouverture de session et les raccourcis globaux s'activent dans les Réglages.",
@@ -247,8 +247,8 @@
         "a": "Vous pouvez sauvegarder et restaurer manuellement ou selon un planning, vers un dossier local, un serveur WebDAV ou un stockage compatible S3. Par défaut, les sauvegardes locales sont placées dans ~/Documents/aqbot/backups."
       },
       {
-        "q": "macOS indique qu'AQBot est endommagé ou ne peut pas être vérifié. Que faire ?",
-        "a": "AQBot est signé avec le certificat propre au projet et non avec un Apple Developer ID. Dans le Finder, cliquez sur AQBot.app en maintenant la touche Contrôle enfoncée et choisissez « Ouvrir », ou autorisez-le dans Réglages Système → Confidentialité et sécurité. Inutile de désactiver Gatekeeper."
+        "q": "macOS : AQBot est-il signé et notarié par Apple ?",
+        "a": "Oui. Les installateurs macOS sont signés avec un certificat Apple Developer ID et notariés par Apple : une fois glissé dans Applications, AQBot s'ouvre directement, sans modifier les réglages de Gatekeeper. Après une mise à jour depuis une ancienne version, réactivez AQBot dans Réglages Système → Confidentialité et sécurité → Accessibilité pour continuer à utiliser la barre d'outils de sélection de texte."
       },
       {
         "q": "Quelles langues d'interface sont disponibles ?",

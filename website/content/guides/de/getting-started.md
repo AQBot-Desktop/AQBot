@@ -12,18 +12,12 @@ Laden Sie den neuesten Installer von der [Download-Seite](/de/download) oder [Gi
 | Intel | `AQBot_x.x.x_x64.dmg` |
 
 1. Öffnen Sie die `.dmg` und ziehen Sie **AQBot** in den **Programme**-Ordner.
-2. Starten Sie AQBot. Wenn macOS die App blockiert, gehen Sie zu **Systemeinstellungen → Datenschutz & Sicherheit** und klicken Sie auf **Trotzdem öffnen**.
+2. Starten Sie AQBot aus dem Ordner **Programme**.
 
-::: warning macOS: „App ist beschädigt" oder „Entwickler kann nicht überprüft werden"
-AQBot ist mit dem projekteigenen Code-Signing-Zertifikat signiert, nicht mit einem Apple-Developer-ID-Zertifikat. Nach dem Download über einen Browser kann macOS daher weiterhin melden, dass „AQBot beschädigt ist und nicht geöffnet werden kann" oder dass „AQBot nicht geöffnet werden kann, da der Entwickler nicht überprüft werden kann".
+::: tip Signiert und notarisiert
+AQBot für macOS ist mit einem Apple-Developer-ID-Zertifikat signiert und von Apple notarisiert. Es lässt sich daher direkt öffnen, ohne die Gatekeeper-Einstellungen zu ändern.
 
-Gatekeeper muss nicht systemweit deaktiviert werden – geben Sie nur AQBot frei:
-
-1. Klicken Sie im Finder bei gedrückter Control-Taste auf `AQBot.app`, wählen Sie **Öffnen** und klicken Sie dann erneut auf **Öffnen**.
-2. Wird die App weiterhin blockiert, gehen Sie zu **Systemeinstellungen → Datenschutz & Sicherheit**, suchen Sie AQBot im Bereich **Sicherheit** und klicken Sie auf **Trotzdem öffnen**.
-3. Starten Sie AQBot erneut.
-
-Die Gatekeeper-Freigabe und die Berechtigung für Bedienungshilfen sind getrennte Einstellungen. Für die Textauswahl-Symbolleiste aktivieren Sie AQBot zusätzlich unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**, wenn die App Sie dazu auffordert.
+Für die Textauswahl-Symbolleiste aktivieren Sie AQBot zusätzlich unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**, wenn die App Sie dazu auffordert. Funktioniert die Symbolleiste nach einem Update von einer älteren Version nicht mehr, entfernen Sie den alten AQBot-Eintrag aus dieser Liste und erteilen Sie die Berechtigung erneut.
 :::
 
 ### Windows

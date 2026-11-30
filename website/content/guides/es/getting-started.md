@@ -12,18 +12,12 @@ Descarga el último instalador desde la [página de descarga](/es/download) o [G
 | Intel | `AQBot_x.x.x_x64.dmg` |
 
 1. Abre el `.dmg` y arrastra **AQBot** a la carpeta **Aplicaciones**.
-2. Inicia AQBot. Si macOS bloquea la app, ve a **Configuración del Sistema → Privacidad y Seguridad** y haz clic en **Abrir de todas formas**.
+2. Inicia AQBot desde la carpeta **Aplicaciones**.
 
-::: warning macOS: "La app está dañada" o "No se puede verificar el desarrollador"
-AQBot está firmado con el certificado de firma de código propio del proyecto, no con un certificado Apple Developer ID, por lo que tras descargarlo desde un navegador macOS puede seguir indicando que «AQBot está dañado y no puede abrirse» o que «No se puede abrir AQBot porque no se puede verificar el desarrollador».
+::: tip Firmado y notarizado
+AQBot para macOS está firmado con un certificado Apple Developer ID y notarizado por Apple, por lo que se abre directamente sin cambiar la configuración de Gatekeeper.
 
-No es necesario desactivar Gatekeeper en todo el sistema; permite solo AQBot:
-
-1. En Finder, haz Control-clic en `AQBot.app`, elige **Abrir** y vuelve a hacer clic en **Abrir**.
-2. Si sigue bloqueada, ve a **Configuración del Sistema → Privacidad y Seguridad**, busca AQBot en la sección **Seguridad** y haz clic en **Abrir de todas formas**.
-3. Vuelve a iniciar AQBot.
-
-La autorización de Gatekeeper y el permiso de Accesibilidad son ajustes independientes. Para usar la barra de herramientas de selección de texto, activa también AQBot en **Configuración del Sistema → Privacidad y Seguridad → Accesibilidad** cuando la app te lo indique.
+Para usar la barra de herramientas de selección de texto, activa también AQBot en **Configuración del Sistema → Privacidad y Seguridad → Accesibilidad** cuando la app te lo indique. Si la barra deja de funcionar tras actualizar desde una versión anterior, elimina la entrada antigua de AQBot de esa lista y vuelve a conceder el permiso.
 :::
 
 ### Windows

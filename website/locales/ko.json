@@ -8,7 +8,7 @@
     "download_title": "AQBot 무료 다운로드 — macOS, Windows, Linux",
     "download_description": "macOS(Apple Silicon 및 Intel), Windows(x64 및 ARM64), Linux(AppImage, deb, rpm)용 최신 AQBot을 다운로드하세요. AGPL-3.0 기반의 무료 오픈소스입니다.",
     "faq_title": "AQBot FAQ — 개인정보, 제공업체, 게이트웨이, 데이터",
-    "faq_description": "AQBot에 대한 답변: 가격과 라이선스, 지원 플랫폼과 모델 제공업체, 데이터 저장 위치, API 게이트웨이, MCP, ACP 에이전트, 가져오기, 백업, macOS 설치 경고 해결 방법.",
+    "faq_description": "AQBot에 대한 답변: 가격과 라이선스, 지원 플랫폼과 모델 제공업체, 데이터 저장 위치, API 게이트웨이, MCP, ACP 에이전트, 가져오기, 백업, macOS 서명 및 공증.",
     "docs_title_suffix": "AQBot 문서",
     "notfound_title": "페이지를 찾을 수 없음"
   },
@@ -188,7 +188,7 @@
     "install_title": "설치 방법",
     "install_macos_1": "다운로드한 .dmg 파일을 엽니다.",
     "install_macos_2": "AQBot을 응용 프로그램 폴더로 드래그합니다.",
-    "install_macos_3": "처음 실행할 때 macOS가 차단하면 Control 키를 누른 채 AQBot.app을 클릭하고 열기를 선택합니다.",
+    "install_macos_3": "응용 프로그램 폴더에서 AQBot을 실행합니다. Apple의 공증을 받았으므로 추가 작업 없이 열립니다.",
     "install_windows_1": ".exe 또는 .msi 설치 프로그램을 실행하거나, 포터블 .zip을 원하는 위치에 압축 해제합니다.",
     "install_windows_2": "설치 마법사를 따라 설치한 뒤 시작 메뉴에서 AQBot을 실행합니다.",
     "install_windows_3": "로그인 시 자동 실행과 전역 단축키는 설정에서 켤 수 있습니다.",
@@ -247,8 +247,8 @@
         "a": "로컬 폴더, WebDAV 서버, S3 호환 스토리지로 수동 또는 예약 백업과 복원을 할 수 있습니다. 로컬 백업은 기본적으로 ~/Documents/aqbot/backups에 저장됩니다."
       },
       {
-        "q": "macOS에서 AQBot이 손상되었거나 확인할 수 없다고 나옵니다. 어떻게 해야 하나요?",
-        "a": "AQBot은 Apple Developer ID가 아닌 프로젝트 자체 인증서로 서명되어 있습니다. Finder에서 Control 키를 누른 채 AQBot.app을 클릭하고 열기를 선택하거나, 시스템 설정 → 개인정보 보호 및 보안에서 허용하세요. Gatekeeper를 끌 필요는 없습니다."
+        "q": "macOS용 AQBot은 Apple의 서명과 공증을 받았나요?",
+        "a": "네. macOS 설치 파일은 Apple Developer ID 인증서로 서명되고 Apple의 공증을 받았으므로, 응용 프로그램 폴더로 드래그한 뒤 Gatekeeper 설정을 바꾸지 않고 바로 열 수 있습니다. 이전 버전에서 업그레이드한 뒤에도 텍스트 선택 툴바를 사용하려면 시스템 설정 → 개인 정보 보호 및 보안 → 손쉬운 사용에서 AQBot을 다시 허용하세요."
       },
       {
         "q": "어떤 인터페이스 언어를 지원하나요?",

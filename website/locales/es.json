@@ -188,7 +188,7 @@
     "install_title": "Instalación",
     "install_macos_1": "Abre el archivo .dmg descargado.",
     "install_macos_2": "Arrastra AQBot a la carpeta Aplicaciones.",
-    "install_macos_3": "En el primer inicio, si macOS lo bloquea, haz clic en AQBot.app con la tecla Control pulsada y elige «Abrir».",
+    "install_macos_3": "Inicia AQBot desde Aplicaciones. La app está notarizada por Apple y se abre sin pasos adicionales.",
     "install_windows_1": "Ejecuta el instalador .exe o .msi, o descomprime el .zip portátil donde quieras.",
     "install_windows_2": "Sigue el asistente de instalación e inicia AQBot desde el menú Inicio.",
     "install_windows_3": "El inicio al iniciar sesión y los atajos globales se activan en Ajustes.",
@@ -247,8 +247,8 @@
         "a": "Puedes hacer copias y restaurarlas de forma manual o programada en una carpeta local, un servidor WebDAV o un almacenamiento compatible con S3. Por defecto, las copias locales se guardan en ~/Documents/aqbot/backups."
       },
       {
-        "q": "macOS dice que AQBot está dañado o no se puede verificar. ¿Qué hago?",
-        "a": "AQBot está firmado con el certificado propio del proyecto, no con un Apple Developer ID. En el Finder, haz clic en AQBot.app con la tecla Control pulsada y elige «Abrir», o permítelo en Ajustes del Sistema → Privacidad y seguridad. No hace falta desactivar Gatekeeper."
+        "q": "macOS: ¿AQBot está firmado y notarizado por Apple?",
+        "a": "Sí. Los instaladores de macOS están firmados con un certificado Apple Developer ID y notarizados por Apple, así que AQBot se abre directamente después de arrastrarlo a Aplicaciones, sin cambiar la configuración de Gatekeeper. Tras actualizar desde una versión anterior, vuelve a activar AQBot en Configuración del Sistema → Privacidad y Seguridad → Accesibilidad para seguir usando la barra de herramientas de selección de texto."
       },
       {
         "q": "¿En qué idiomas está disponible la interfaz?",

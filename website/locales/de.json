@@ -8,7 +8,7 @@
     "download_title": "AQBot für macOS, Windows & Linux herunterladen — kostenlos",
     "download_description": "Die neueste AQBot-Version für macOS (Apple Silicon und Intel), Windows (x64 und ARM64) und Linux (AppImage, deb, rpm). Kostenlos und Open Source unter AGPL-3.0.",
     "faq_title": "AQBot-FAQ — Datenschutz, Anbieter, Gateway & Daten",
-    "faq_description": "Antworten zu AQBot: Preis und Lizenz, Plattformen und Anbieter, Datenspeicherung, API-Gateway, MCP, ACP-Agenten, Importe, Backups und macOS-Installation.",
+    "faq_description": "Antworten zu AQBot: Preis und Lizenz, Plattformen und Anbieter, Datenspeicherung, API-Gateway, MCP, ACP-Agenten, Importe, Backups und macOS-Signierung.",
     "docs_title_suffix": "AQBot-Dokumentation",
     "notfound_title": "Seite nicht gefunden"
   },
@@ -188,7 +188,7 @@
     "install_title": "Installation",
     "install_macos_1": "Öffnen Sie die heruntergeladene .dmg-Datei.",
     "install_macos_2": "Ziehen Sie AQBot in den Ordner „Programme“.",
-    "install_macos_3": "Falls macOS den ersten Start blockiert, klicken Sie bei gedrückter Control-Taste auf AQBot.app und wählen Sie „Öffnen“.",
+    "install_macos_3": "Starten Sie AQBot aus „Programme“. Die App ist von Apple notarisiert und öffnet sich ohne weitere Schritte.",
     "install_windows_1": "Führen Sie das .exe- oder .msi-Installationsprogramm aus oder entpacken Sie das portable .zip an einen beliebigen Ort.",
     "install_windows_2": "Folgen Sie dem Einrichtungsassistenten und starten Sie AQBot über das Startmenü.",
     "install_windows_3": "Autostart bei der Anmeldung und globale Tastenkürzel lassen sich in den Einstellungen aktivieren.",
@@ -247,8 +247,8 @@
         "a": "Sie können manuell oder zeitgesteuert sichern und wiederherstellen – in einen lokalen Ordner, auf einen WebDAV-Server oder in S3-kompatiblen Speicher. Lokale Backups landen standardmäßig in ~/Documents/aqbot/backups."
       },
       {
-        "q": "macOS meldet, AQBot sei beschädigt oder könne nicht überprüft werden. Was tun?",
-        "a": "AQBot ist mit dem projekteigenen Zertifikat signiert, nicht mit einer Apple Developer ID. Klicken Sie im Finder bei gedrückter Control-Taste auf AQBot.app und wählen Sie „Öffnen“, oder erlauben Sie die App unter Systemeinstellungen → Datenschutz & Sicherheit. Gatekeeper müssen Sie nicht deaktivieren."
+        "q": "macOS: Ist AQBot von Apple signiert und notarisiert?",
+        "a": "Ja. Die macOS-Installationspakete sind mit einem Apple-Developer-ID-Zertifikat signiert und von Apple notarisiert. Nachdem Sie AQBot in „Programme“ gezogen haben, öffnet es sich direkt, ohne dass Sie die Gatekeeper-Einstellungen ändern müssen. Nach einem Update von einer älteren Version aktivieren Sie AQBot unter Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen erneut, um die Textauswahl-Symbolleiste weiter zu nutzen."
       },
       {
         "q": "Welche Oberflächensprachen gibt es?",

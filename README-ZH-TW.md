@@ -108,34 +108,11 @@ AQBot 是一款本機優先的桌面 AI 工作台，整合多服務商對話、A
 
 ## 常見問題
 
-### macOS 提示「已損毀」或「無法驗證開發者」
+### macOS 版本是否經過簽署與公證？
 
-由於應用程式未經 Apple 簽名，macOS 可能會彈出以下提示之一：
+是的。macOS 安裝檔使用 Apple Developer ID 憑證簽署並通過 Apple 公證，下載後將 AQBot 拖入「應用程式」即可直接打開，無需關閉 Gatekeeper，也無需執行任何終端機指令。
 
-- 「AQBot」已損毀，無法開啟
-- 無法開啟「AQBot」，因為無法驗證開發者
-
-**解決步驟：**
-
-**1. 允許「任何來源」的應用程式執行**
-
-```bash
-sudo spctl --master-disable
-```
-
-執行後前往「系統設定 → 隱私權與安全性 → 安全性」，確認已勾選「任何來源」。
-
-**2. 移除應用程式的安全隔離屬性**
-
-```bash
-sudo xattr -dr com.apple.quarantine /Applications/AQBot.app
-```
-
-> 如果不確定路徑，可將應用程式圖示拖曳到 `sudo xattr -dr com.apple.quarantine ` 後面。
-
-**3. macOS Ventura 及以上版本的額外步驟**
-
-完成上述步驟後，首次開啟時仍可能被攔截。前往 **「系統設定 → 隱私權與安全性」**，在安全性區域點擊 **「仍要開啟」** 即可，後續無需重複操作。
+使用劃詞工具列時，請依照 AQBot 內的提示，在「系統設定 → 隱私權與安全性 → 輔助使用」中啟用 AQBot。從未使用 Developer ID 簽署的舊版本升級後，需在該清單中移除舊的 AQBot 並重新加入一次。
 
 ## 社群支援
 - [LinuxDO](https://linux.do)

@@ -8,7 +8,7 @@
     "download_title": "下載 AQBot — macOS / Windows / Linux 免費版",
     "download_description": "下載最新版 AQBot：macOS（Apple Silicon 與 Intel）、Windows（x64 與 ARM64）、Linux（AppImage、deb、rpm）。以 AGPL-3.0 授權開源，免費使用。",
     "faq_title": "AQBot 常見問題 — 隱私、服務商、閘道與資料",
-    "faq_description": "AQBot 常見問題：是否免費與授權條款、支援的系統與服務商、資料存放位置、API 閘道、MCP、ACP Agent、資料匯入、備份，以及 macOS 安裝提示的處理方式。",
+    "faq_description": "AQBot 常見問題：是否免費與授權條款、支援的系統與服務商、資料存放位置、API 閘道、MCP、ACP Agent、資料匯入、備份，以及 macOS 簽署與公證。",
     "docs_title_suffix": "AQBot 文件",
     "notfound_title": "找不到頁面"
   },
@@ -188,7 +188,7 @@
     "install_title": "安裝方式",
     "install_macos_1": "開啟下載的 .dmg 檔案。",
     "install_macos_2": "將 AQBot 拖曳到「應用程式」資料夾。",
-    "install_macos_3": "首次啟動時若遭 macOS 阻擋，請按住 Control 點按 AQBot.app，再選擇「打開」。",
+    "install_macos_3": "從「應用程式」啟動 AQBot。安裝檔已通過 Apple 公證，無需額外操作即可打開。",
     "install_windows_1": "執行 .exe 或 .msi 安裝程式，或將免安裝版 .zip 解壓縮到任意位置。",
     "install_windows_2": "依照安裝精靈完成安裝，再從「開始」選單啟動 AQBot。",
     "install_windows_3": "可在設定中開啟開機自動啟動與全域快速鍵。",
@@ -247,8 +247,8 @@
         "a": "你可以手動或排程備份與還原，目的地可以是本機資料夾、WebDAV 伺服器或 S3 相容儲存空間。本機備份預設存放在 ~/Documents/aqbot/backups。"
       },
       {
-        "q": "macOS 顯示 AQBot 已損毀或無法驗證，該怎麼辦？",
-        "a": "AQBot 使用專案自有的憑證簽署，而非 Apple Developer ID。請在 Finder 中按住 Control 點按 AQBot.app 並選擇「打開」，或到「系統設定 → 隱私權與安全性」中允許開啟，不需要關閉 Gatekeeper。"
+        "q": "macOS 版 AQBot 是否經過 Apple 簽署與公證？",
+        "a": "是的。macOS 安裝檔使用 Apple Developer ID 憑證簽署並通過 Apple 公證，拖入「應用程式」後即可直接打開，無需變更 Gatekeeper 設定。從舊版本升級後，如需繼續使用劃詞工具列，請在「系統設定 → 隱私權與安全性 → 輔助使用」中重新授權 AQBot。"
       },
       {
         "q": "介面支援哪些語言？",

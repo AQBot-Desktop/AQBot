@@ -108,34 +108,11 @@ Ve a la página de [Releases](https://github.com/AQBot-Desktop/AQBot/releases) y
 
 ## Preguntas frecuentes
 
-### macOS: «La app está dañada» o «No se puede verificar al desarrollador»
+### macOS: ¿AQBot está firmado y notarizado?
 
-Dado que la aplicación no está firmada por Apple, macOS puede mostrar uno de los siguientes mensajes:
+Sí. Los instaladores de macOS están firmados con un certificado Apple Developer ID y notarizados por Apple. Tras arrastrar AQBot a la carpeta **Aplicaciones**, se abre directamente, sin desactivar Gatekeeper ni ejecutar comandos en el Terminal.
 
-- «AQBot» está dañado y no se puede abrir
-- «AQBot» no se puede abrir porque Apple no puede comprobar si contiene software malicioso
-
-**Pasos para resolver el problema:**
-
-**1. Permitir apps de «Cualquier origen»**
-
-```bash
-sudo spctl --master-disable
-```
-
-Luego ve a **Configuración del sistema → Privacidad y seguridad → Seguridad** y selecciona **Cualquier origen**.
-
-**2. Eliminar el atributo de cuarentena**
-
-```bash
-sudo xattr -dr com.apple.quarantine /Applications/AQBot.app
-```
-
-> Consejo: Puedes arrastrar el ícono de la app al terminal después de escribir `sudo xattr -dr com.apple.quarantine `.
-
-**3. Paso adicional para macOS Ventura y versiones posteriores**
-
-Después de completar los pasos anteriores, es posible que el primer lanzamiento aún esté bloqueado. Ve a **Configuración del sistema → Privacidad y seguridad** y haz clic en **Abrir igualmente** en la sección de Seguridad. Esto solo debe hacerse una vez.
+Para usar la barra de herramientas de selección de texto, activa AQBot en **Configuración del Sistema → Privacidad y Seguridad → Accesibilidad** cuando la app te lo indique. Si actualizaste desde una versión anterior que no estaba firmada con Developer ID, elimina la entrada antigua de AQBot de esa lista y vuelve a añadirla una vez.
 
 ## Comunidad
 - [LinuxDO](https://linux.do)

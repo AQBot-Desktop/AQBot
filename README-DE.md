@@ -108,34 +108,11 @@ Gehen Sie zur [Releases](https://github.com/AQBot-Desktop/AQBot/releases)-Seite 
 
 ## FAQ
 
-### macOS: „App ist beschädigt" oder „Entwickler kann nicht überprüft werden"
+### macOS: Ist AQBot signiert und notarisiert?
 
-Da die Anwendung nicht von Apple signiert ist, kann macOS eine der folgenden Meldungen anzeigen:
+Ja. Die macOS-Installationspakete sind mit einem Apple-Developer-ID-Zertifikat signiert und von Apple notarisiert. Nachdem Sie AQBot in den Ordner **Programme** gezogen haben, lässt es sich direkt öffnen. Sie müssen weder Gatekeeper deaktivieren noch Befehle im Terminal ausführen.
 
-- „AQBot" ist beschädigt und kann nicht geöffnet werden
-- „AQBot" kann nicht geöffnet werden, da Apple es nicht auf Schadsoftware überprüfen kann
-
-**Lösungsschritte:**
-
-**1. Apps aus „Beliebiger Herkunft" zulassen**
-
-```bash
-sudo spctl --master-disable
-```
-
-Gehen Sie dann zu **Systemeinstellungen → Datenschutz & Sicherheit → Sicherheit** und wählen Sie **Beliebige Herkunft**.
-
-**2. Das Quarantäne-Attribut entfernen**
-
-```bash
-sudo xattr -dr com.apple.quarantine /Applications/AQBot.app
-```
-
-> Tipp: Sie können das App-Symbol in das Terminal ziehen, nachdem Sie `sudo xattr -dr com.apple.quarantine ` eingegeben haben.
-
-**3. Zusätzlicher Schritt für macOS Ventura und höher**
-
-Nach Abschluss der obigen Schritte kann der erste Start immer noch blockiert werden. Gehen Sie zu **Systemeinstellungen → Datenschutz & Sicherheit** und klicken Sie im Sicherheitsbereich auf **Trotzdem öffnen**. Dies muss nur einmal durchgeführt werden.
+Für die Textauswahl-Symbolleiste aktivieren Sie AQBot unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**, wenn die App Sie dazu auffordert. Wenn Sie von einer älteren Version ohne Developer-ID-Signatur aktualisiert haben, entfernen Sie den alten AQBot-Eintrag aus dieser Liste und fügen Sie ihn einmal erneut hinzu.
 
 ## Community
 - [LinuxDO](https://linux.do)

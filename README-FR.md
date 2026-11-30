@@ -108,34 +108,11 @@ Rendez-vous sur la page [Releases](https://github.com/AQBot-Desktop/AQBot/releas
 
 ## FAQ
 
-### macOS : « L'application est endommagée » ou « Impossible de vérifier le développeur »
+### macOS : AQBot est-il signé et notarié ?
 
-Comme l'application n'est pas signée par Apple, macOS peut afficher l'une des invites suivantes :
+Oui. Les installateurs macOS sont signés avec un certificat Apple Developer ID et notariés par Apple. Après avoir glissé AQBot dans le dossier **Applications**, l'app s'ouvre directement, sans désactiver Gatekeeper ni exécuter de commande dans le Terminal.
 
-- « AQBot » est endommagé et ne peut pas être ouvert
-- « AQBot » ne peut pas être ouvert car Apple ne peut pas vérifier l'absence de logiciels malveillants
-
-**Étapes pour résoudre le problème :**
-
-**1. Autoriser les applications de « N'importe où »**
-
-```bash
-sudo spctl --master-disable
-```
-
-Ensuite, allez dans **Réglages Système → Confidentialité et sécurité → Sécurité** et sélectionnez **N'importe où**.
-
-**2. Supprimer l'attribut de quarantaine**
-
-```bash
-sudo xattr -dr com.apple.quarantine /Applications/AQBot.app
-```
-
-> Astuce : Vous pouvez faire glisser l'icône de l'application dans le terminal après avoir tapé `sudo xattr -dr com.apple.quarantine `.
-
-**3. Étape supplémentaire pour macOS Ventura et versions ultérieures**
-
-Après avoir effectué les étapes ci-dessus, le premier lancement peut encore être bloqué. Allez dans **Réglages Système → Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même** dans la section Sécurité. Cette opération n'est nécessaire qu'une seule fois.
+Pour utiliser la barre d'outils de sélection de texte, activez AQBot dans **Réglages Système → Confidentialité et sécurité → Accessibilité** lorsque l'app vous y invite. Si vous avez mis à jour depuis une ancienne version qui n'était pas signée avec un Developer ID, supprimez l'ancienne entrée AQBot de cette liste puis ajoutez-la à nouveau.
 
 ## Communauté
 - [LinuxDO](https://linux.do)

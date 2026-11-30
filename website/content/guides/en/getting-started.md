@@ -12,18 +12,12 @@ Download the latest installer from the [Download page](/download) or the [GitHub
 | Intel | `AQBot_x.x.x_x64.dmg` |
 
 1. Open the `.dmg` and drag **AQBot** into the **Applications** folder.
-2. Launch AQBot. If macOS blocks the app, go to **System Settings → Privacy & Security** and click **Open Anyway**.
+2. Launch AQBot from the **Applications** folder.
 
-::: warning macOS: "App Is Damaged" or "Cannot Verify Developer"
-AQBot is signed with the project's own code-signing certificate, not an Apple Developer ID certificate, so after downloading it from a browser macOS may still say "AQBot is damaged and can't be opened" or "AQBot can't be opened because the developer cannot be verified".
+::: tip Signed and notarized
+AQBot for macOS is signed with an Apple Developer ID certificate and notarized by Apple, so it opens directly without changing Gatekeeper settings.
 
-There is no need to disable Gatekeeper system-wide — allow only AQBot:
-
-1. In Finder, Control-click `AQBot.app`, choose **Open**, then click **Open** again.
-2. If it is still blocked, go to **System Settings → Privacy & Security**, find AQBot in the **Security** section and click **Open Anyway**.
-3. Launch AQBot again.
-
-Gatekeeper approval and Accessibility permission are separate settings. To use the text-selection toolbar, also enable AQBot under **System Settings → Privacy & Security → Accessibility** when prompted in the app.
+To use the text-selection toolbar, also enable AQBot under **System Settings → Privacy & Security → Accessibility** when prompted in the app. If the toolbar stops working after upgrading from an older version, remove the old AQBot entry from that list and grant access again.
 :::
 
 ### Windows

@@ -12,18 +12,12 @@ Téléchargez le dernier installateur depuis la [page de téléchargement](/fr/d
 | Intel | `AQBot_x.x.x_x64.dmg` |
 
 1. Ouvrez le `.dmg` et faites glisser **AQBot** dans le dossier **Applications**.
-2. Lancez AQBot. Si macOS bloque l'application, allez dans **Réglages Système → Confidentialité et sécurité** et cliquez sur **Ouvrir quand même**.
+2. Lancez AQBot depuis le dossier **Applications**.
 
-::: warning macOS : "L'app est endommagée" ou "Impossible de vérifier le développeur"
-AQBot est signé avec le propre certificat de signature de code du projet, et non avec un certificat Apple Developer ID. Après un téléchargement depuis un navigateur, macOS peut donc encore indiquer que « AQBot est endommagé et ne peut pas être ouvert » ou que « AQBot ne peut pas être ouvert car le développeur ne peut pas être vérifié ».
+::: tip Signé et notarié
+AQBot pour macOS est signé avec un certificat Apple Developer ID et notarié par Apple : il s'ouvre directement, sans modifier les réglages de Gatekeeper.
 
-Inutile de désactiver Gatekeeper pour tout le système — autorisez uniquement AQBot :
-
-1. Dans le Finder, faites un Contrôle-clic sur `AQBot.app`, choisissez **Ouvrir**, puis cliquez à nouveau sur **Ouvrir**.
-2. Si l'app est toujours bloquée, allez dans **Réglages Système → Confidentialité et sécurité**, repérez AQBot dans la section **Sécurité** et cliquez sur **Ouvrir quand même**.
-3. Relancez AQBot.
-
-L'autorisation Gatekeeper et l'autorisation d'Accessibilité sont deux réglages distincts. Pour utiliser la barre d'outils de sélection de texte, activez aussi AQBot dans **Réglages Système → Confidentialité et sécurité → Accessibilité** lorsque l'app vous y invite.
+Pour utiliser la barre d'outils de sélection de texte, activez aussi AQBot dans **Réglages Système → Confidentialité et sécurité → Accessibilité** lorsque l'app vous y invite. Si la barre d'outils ne fonctionne plus après une mise à jour depuis une ancienne version, supprimez l'ancienne entrée AQBot de cette liste et accordez de nouveau l'autorisation.
 :::
 
 ### Windows

@@ -15,16 +15,10 @@ AQBot 提供两种架构的 `.dmg` 安装包：
 
 下载后双击 `.dmg` 文件，将 AQBot 拖入「应用程序」文件夹即可。
 
-::: warning macOS 安全提示
-AQBot 使用项目自签名的代码签名证书，而非 Apple Developer ID 证书，因此从浏览器下载后，macOS 仍可能提示 **"AQBot 已损坏，无法打开"** 或 **"无法打开 AQBot，因为无法验证开发者"**。
+::: tip 已签名并通过公证
+AQBot 的 macOS 安装包使用 Apple Developer ID 证书签名并通过 Apple 公证，可以直接打开，无需关闭 Gatekeeper。
 
-无需关闭整个系统的 Gatekeeper，只需放行 AQBot：
-
-1. 在 Finder 中按住 Control 点击 `AQBot.app`，选择「打开」，然后再次点击「打开」。
-2. 如果仍被拦截，前往「系统设置 → 隐私与安全性」，在「安全性」区域找到 AQBot 并点击「仍要打开」。
-3. 再次启动 AQBot。
-
-Gatekeeper 放行与辅助功能授权是两项独立设置。使用划词工具栏时，还需根据应用内提示，在「系统设置 → 隐私与安全性 → 辅助功能」中启用 AQBot。
+使用划词工具栏时，还需根据应用内提示，在「系统设置 → 隐私与安全性 → 辅助功能」中启用 AQBot。从旧版本升级后，如果划词工具栏无法使用，请在该列表中移除旧的 AQBot 后重新授权。
 :::
 
 ### Windows
