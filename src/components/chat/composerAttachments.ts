@@ -57,6 +57,18 @@ export function isAllowedChatAttachmentFile(
   return DOCUMENT_ATTACHMENT_MIME_TYPES.has(effectiveMimeType.toLowerCase());
 }
 
+/**
+ * Built-in Agent mode copies attachments into the conversation workspace and
+ * lets the agent inspect them with its own tools (e.g. extracting archives),
+ * so any non-image file is accepted. Images still require vision support.
+ */
+export function isAllowedAgentAttachmentFile(
+  file: Pick<File, 'name' | 'type'>,
+  hasVision: boolean,
+): boolean {
+  return hasVision || !isImageAttachmentFile(file);
+}
+
 export function isAllowedAcpAttachmentFile(
   file: Pick<File, 'name' | 'type'>,
   supportsImages: boolean,

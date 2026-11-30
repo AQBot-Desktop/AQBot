@@ -5,6 +5,7 @@ import {
   fileToAttachmentInput,
   getAttachmentMimeType,
   isAllowedAcpAttachmentFile,
+  isAllowedAgentAttachmentFile,
   isAllowedChatAttachmentFile,
   useComposerAttachments,
 } from '../composerAttachments';
@@ -70,6 +71,21 @@ describe('composerAttachments', () => {
     expect(isAllowedChatAttachmentFile(document, false, true)).toBe(true);
     expect(isAllowedChatAttachmentFile(document, false, false)).toBe(false);
     expect(isAllowedChatAttachmentFile(archive, true, true)).toBe(false);
+  });
+
+  it('allows any Agent-mode file, including archives, and gates images on vision', () => {
+    const image = new File(['image'], 'photo.png', { type: 'image/png' });
+    const archive = new File(['zip'], 'bundle.zip', { type: 'application/zip' });
+    const windowsArchive = new File(['zip'], 'bundle.zip', { type: 'application/x-zip-compressed' });
+    const tarball = new File(['tar'], 'src.tar.gz', { type: '' });
+    const binary = new File(['bin'], 'tool.exe', { type: 'application/octet-stream' });
+
+    expect(isAllowedAgentAttachmentFile(archive, false)).toBe(true);
+    expect(isAllowedAgentAttachmentFile(windowsArchive, false)).toBe(true);
+    expect(isAllowedAgentAttachmentFile(tarball, false)).toBe(true);
+    expect(isAllowedAgentAttachmentFile(binary, false)).toBe(true);
+    expect(isAllowedAgentAttachmentFile(image, false)).toBe(false);
+    expect(isAllowedAgentAttachmentFile(image, true)).toBe(true);
   });
 
   it('allows every ACP file except images when the agent lacks image capability', () => {

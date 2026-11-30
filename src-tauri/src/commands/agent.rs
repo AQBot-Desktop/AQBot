@@ -7,8 +7,7 @@ use aqbot_core::inline_media::{InlineDataStreamCapture, InlineDataStreamFilter};
 use aqbot_core::repo::{agent_session, conversation, message, provider, tool_execution};
 use aqbot_core::types::{
     resolve_agent_allowed_tools, should_inject_skills_summary, AgentSession, AppSettings,
-    Attachment, AttachmentInput, MessageRole, ProviderProxyConfig, ProviderType,
-    AGENT_HIDDEN_SDK_TOOLS,
+    AttachmentInput, MessageRole, ProviderProxyConfig, ProviderType, AGENT_HIDDEN_SDK_TOOLS,
 };
 use aqbot_providers::{resolve_base_url_for_type, ProviderAdapter, ProviderRequestContext};
 use open_agent_sdk::{
@@ -727,21 +726,6 @@ async fn resolve_agent_provider_id(
         .map_err(|e| e.to_string())
 }
 
-fn build_agent_prompt_with_attachments(
-    file_store: &aqbot_core::file_store::FileStore,
-    prompt: &str,
-    attachments: &[Attachment],
-    settings: &AppSettings,
-) -> aqbot_core::error::Result<String> {
-    super::conversations::append_document_attachment_context(
-        file_store,
-        prompt,
-        attachments,
-        settings.document_attachment_reading_enabled,
-        None,
-    )
-}
-
 fn ensure_agent_prompt_safe_for_persistence(prompt: &str) -> Result<(), String> {
     if aqbot_core::inline_media::contains_inline_image_data(prompt) {
         return Err(
@@ -1094,14 +1078,24 @@ pub async fn agent_query(
     let model_param_overrides = resolved_model.and_then(|model| model.param_overrides);
 
     // 6. Build ProviderRequestContext
-    let file_store = aqbot_core::file_store::FileStore::new();
-    let agent_prompt = build_agent_prompt_with_attachments(
-        &file_store,
-        &prompt,
-        &persisted_attachments,
-        &global_settings,
-    )
-    .map_err(|e| e.to_string())?;
+    let agent_prompt = {
+        let prompt = prompt.clone();
+        let attachments = persisted_attachments.clone();
+        let settings = global_settings.clone();
+        let workspace = session.cwd.clone().map(PathBuf::from);
+        tokio::task::spawn_blocking(move || {
+            super::agent_attachments::build_agent_prompt_with_attachments(
+                &aqbot_core::file_store::FileStore::new(),
+                &prompt,
+                &attachments,
+                &settings,
+                workspace.as_deref(),
+            )
+        })
+        .await
+        .map_err(|e| format!("Failed to prepare attachments: {e}"))?
+        .map_err(|e| e.to_string())?
+    };
     let resolved_proxy = ProviderProxyConfig::resolve(&prov.proxy_config, &global_settings);
     let ctx = ProviderRequestContext {
         api_key: decrypted_key,
@@ -2609,7 +2603,6 @@ pub async fn agent_restore_sdk_context_from_backup(
 mod tests {
     use super::*;
     use std::fs;
-    use std::io::{Cursor, Write};
 
     #[test]
     fn complete_agent_events_never_include_inline_image_payloads() {
@@ -2740,20 +2733,6 @@ mod tests {
         }
     }
 
-    fn test_docx_bytes(text: &str) -> Vec<u8> {
-        let cursor = Cursor::new(Vec::new());
-        let mut zip = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        zip.start_file("word/document.xml", options).unwrap();
-        write!(
-            zip,
-            r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:body></w:document>"#,
-            text
-        )
-        .unwrap();
-        zip.finish().unwrap().into_inner()
-    }
-
     #[tokio::test]
     async fn agent_provider_resolution_materializes_builtin_provider() {
         let db = aqbot_core::db::create_test_pool().await.unwrap().conn;
@@ -2766,62 +2745,6 @@ mod tests {
         let provider = provider::get_provider(&db, &real_id).await.unwrap();
         assert_eq!(provider.builtin_id.as_deref(), Some("deepseek"));
         assert_eq!(provider.provider_type, ProviderType::DeepSeek);
-    }
-
-    #[test]
-    fn agent_prompt_obeys_document_attachment_reading_setting() {
-        let temp_dir = std::env::temp_dir().join(format!(
-            "aqbot-agent-document-test-{}",
-            aqbot_core::utils::gen_id()
-        ));
-        fs::create_dir_all(&temp_dir).unwrap();
-
-        let result = (|| {
-            let file_store = aqbot_core::file_store::FileStore::with_root(temp_dir.clone());
-            let docx = test_docx_bytes("Agent document context");
-            let saved = file_store
-                .save_file(
-                    &docx,
-                    "agent-notes.docx",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                )
-                .unwrap();
-            let attachments = vec![Attachment {
-                id: "att-agent".into(),
-                file_type:
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document".into(),
-                file_name: "agent-notes.docx".into(),
-                file_path: saved.storage_path,
-                file_size: docx.len() as u64,
-                data: None,
-            }];
-            let mut settings = AppSettings::default();
-
-            let disabled = build_agent_prompt_with_attachments(
-                &file_store,
-                "Inspect this",
-                &attachments,
-                &settings,
-            )
-            .unwrap();
-            settings.document_attachment_reading_enabled = true;
-            let enabled = build_agent_prompt_with_attachments(
-                &file_store,
-                "Inspect this",
-                &attachments,
-                &settings,
-            )
-            .unwrap();
-
-            (disabled, enabled)
-        })();
-
-        fs::remove_dir_all(&temp_dir).unwrap();
-
-        assert_eq!(result.0, "Inspect this");
-        assert!(result.1.contains("Inspect this"));
-        assert!(result.1.contains("agent-notes.docx"));
-        assert!(result.1.contains("Agent document context"));
     }
 
     #[test]

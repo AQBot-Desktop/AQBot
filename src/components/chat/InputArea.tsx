@@ -54,6 +54,7 @@ import {
 import {
   DOCUMENT_ATTACHMENT_ACCEPT,
   fileToAttachmentInput,
+  isAllowedAgentAttachmentFile,
   isAllowedChatAttachmentFile,
   useComposerAttachments,
 } from './composerAttachments';
@@ -1028,12 +1029,10 @@ export function InputArea() {
   }), [activeConversation, currentModel, providers]);
   const documentAttachmentReadingEnabled = settings.document_attachment_reading_enabled ?? false;
   const acceptChatAttachment = useCallback(
-    (file: File) => isAllowedChatAttachmentFile(
-      file,
-      hasVision,
-      documentAttachmentReadingEnabled,
-    ),
-    [documentAttachmentReadingEnabled, hasVision],
+    (file: File) => (currentMode === 'agent'
+      ? isAllowedAgentAttachmentFile(file, hasVision)
+      : isAllowedChatAttachmentFile(file, hasVision, documentAttachmentReadingEnabled)),
+    [currentMode, documentAttachmentReadingEnabled, hasVision],
   );
   const showImageInputConfigurationPrompt = useCallback(() => {
     if (imageInputConfigurationPromptOpenRef.current) return;
@@ -1192,10 +1191,13 @@ export function InputArea() {
     }
   }, [archivedConversations, conversations]);
 
-  const fileInputAccept = [
-    'image/*',
-    documentAttachmentReadingEnabled ? DOCUMENT_ATTACHMENT_ACCEPT : null,
-  ].filter(Boolean).join(',');
+  // Agent mode accepts any file; `undefined` leaves the picker unrestricted.
+  const fileInputAccept = currentMode === 'agent'
+    ? undefined
+    : [
+      'image/*',
+      documentAttachmentReadingEnabled ? DOCUMENT_ATTACHMENT_ACCEPT : null,
+    ].filter(Boolean).join(',');
 
   // Current model key for excluding from multi-select (no longer used - users can select any model)
 

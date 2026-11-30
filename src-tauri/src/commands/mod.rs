@@ -2,6 +2,7 @@ pub mod acp;
 pub mod agent;
 #[cfg(test)]
 mod agent_allowed_tools;
+mod agent_attachments;
 pub(crate) mod agent_context;
 mod agent_history;
 pub(crate) mod agent_lifecycle;
