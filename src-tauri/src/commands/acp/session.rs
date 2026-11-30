@@ -310,7 +310,7 @@ pub async fn acp_prepare_draft(
         .prepare(
             &session_key,
             &agent,
-            PathBuf::from(project.root_path),
+            managed_workspace_cwd(&project)?,
             None,
             auto_approve,
             limits,
@@ -389,7 +389,7 @@ pub async fn acp_prepare_session(
         .prepare(
             &thread_id,
             &agent,
-            PathBuf::from(project.root_path),
+            managed_workspace_cwd(&project)?,
             thread.acp_session_id.clone(),
             auto_approve,
             limits,

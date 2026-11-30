@@ -44,6 +44,21 @@ async fn create_recent_workspace_project(
     Ok(project)
 }
 
+/// Recent/draft workspaces are app-managed folders that can vanish while the
+/// project row persists (external cleanup, partial restore). Recreate the
+/// folder so `session/new` does not fail on a missing cwd. User projects keep
+/// pointing at their real path and surface the agent's own error.
+fn managed_workspace_cwd(
+    project: &aqbot_core::entity::acp_projects::Model,
+) -> Result<PathBuf, String> {
+    let cwd = PathBuf::from(&project.root_path);
+    if matches!(project.kind.as_str(), "recent" | "recent_draft") && !cwd.is_dir() {
+        std::fs::create_dir_all(&cwd)
+            .map_err(|error| format!("failed to restore ACP workspace: {error}"))?;
+    }
+    Ok(cwd)
+}
+
 async fn reusable_recent_draft(
     db: &sea_orm::DatabaseConnection,
 ) -> Result<Option<aqbot_core::entity::acp_projects::Model>, String> {
