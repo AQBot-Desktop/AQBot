@@ -1,4 +1,4 @@
-export type SearchProviderType = 'tavily' | 'zhipu' | 'bocha' | 'exa' | 'keenable';
+export type SearchProviderType = 'tavily' | 'zhipu' | 'bocha' | 'exa' | 'keenable' | 'specstream';
 
 export type SearchProvider = {
   id: string;

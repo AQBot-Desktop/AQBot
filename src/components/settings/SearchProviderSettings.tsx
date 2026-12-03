@@ -31,6 +31,7 @@ function providerSelectOptions(t: (key: string, fallback?: string) => string) {
     { value: 'bocha', label: <span className="flex items-center gap-2"><img src="/icons/bocha.ico" alt="" style={{ width: 16, height: 16 }} /> {t('settings.searchProviders.bocha')}</span> },
     { value: 'exa', label: <span className="flex items-center gap-2"><Exa.Color size={16} /> Exa</span> },
     { value: 'keenable', label: <span className="flex items-center gap-2"><SearchProviderTypeIcon type="keenable" size={16} /> Keenable</span> },
+    { value: 'specstream', label: <span className="flex items-center gap-2"><SearchProviderTypeIcon type="specstream" size={16} /> SpecStream</span> },
   ];
 }
 
@@ -42,6 +43,7 @@ const DEFAULT_ENDPOINTS: Record<string, string> = {
   bocha: 'https://api.bochaai.com/v1/web-search',
   exa: 'https://api.exa.ai/search',
   keenable: 'https://api.keenable.ai/v1/search',
+  specstream: 'https://api.specstream.ai/v1/web-search',
 };
 
 /** Provider types that work without an API key (falling back to a free public endpoint). */
