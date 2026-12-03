@@ -47,6 +47,7 @@ pub fn default_endpoint(provider_type: &str) -> &'static str {
         "bocha" => "https://api.bochaai.com/v1/web-search",
         "exa" => "https://api.exa.ai/search",
         "keenable" => KEENABLE_KEYED_ENDPOINT,
+        "specstream" => SPECSTREAM_ENDPOINT,
         _ => "",
     }
 }
@@ -69,6 +70,7 @@ pub async fn execute_search(
         "bocha" => search_bocha(endpoint, api_key, query, max_results, timeout_ms).await,
         "exa" => search_exa(endpoint, api_key, query, max_results, timeout_ms).await,
         "keenable" => search_keenable(endpoint, api_key, query, max_results, timeout_ms).await,
+        "specstream" => search_specstream(endpoint, api_key, query, max_results, timeout_ms).await,
         _ => {
             return Err(AQBotError::Validation(format!(
                 "Unsupported provider type: {}",
@@ -320,6 +322,131 @@ async fn search_keenable(
             url: r.url.unwrap_or_default(),
         })
         .collect())
+}
+
+// ── SpecStream ────────────────────────────────────────────
+// GET {endpoint}?q={query}&num={n}&speed=fast
+// Header: Authorization: Bearer {apiKey}
+// Response: { data: { sources: [{ url, title, snippet, published, highlights }] } }
+// Error: { error: { code, message, details } }
+
+const SPECSTREAM_ENDPOINT: &str = "https://api.specstream.ai/v1/web-search";
+const SPECSTREAM_MAX_RESULTS: i32 = 20;
+
+#[derive(Deserialize)]
+struct SpecStreamResponse {
+    #[serde(default)]
+    data: Option<SpecStreamData>,
+}
+
+#[derive(Deserialize)]
+struct SpecStreamData {
+    #[serde(default)]
+    sources: Vec<SpecStreamSource>,
+}
+
+#[derive(Deserialize)]
+struct SpecStreamSource {
+    title: Option<String>,
+    url: Option<String>,
+    snippet: Option<String>,
+    #[serde(default)]
+    highlights: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct SpecStreamErrorResponse {
+    error: SpecStreamError,
+}
+
+#[derive(Deserialize)]
+struct SpecStreamError {
+    message: Option<String>,
+}
+
+fn specstream_num(max_results: i32) -> i32 {
+    max_results.clamp(1, SPECSTREAM_MAX_RESULTS)
+}
+
+/// Uses `snippet`, falling back to the highlights joined with a space.
+fn specstream_content(source: &SpecStreamSource) -> String {
+    match source.snippet.as_deref().map(str::trim) {
+        Some(s) if !s.is_empty() => s.to_string(),
+        _ => source.highlights.join(" "),
+    }
+}
+
+/// Reads results from `data.sources`, skipping entries without a URL.
+fn specstream_results(data: SpecStreamResponse, max_results: i32) -> Vec<SearchResult> {
+    data.data
+        .map(|d| d.sources)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| s.url.as_deref().is_some_and(|u| !u.trim().is_empty()))
+        .take(specstream_num(max_results) as usize)
+        .map(|s| SearchResult {
+            content: specstream_content(&s),
+            title: s.title.unwrap_or_else(|| "No title".to_string()),
+            url: s.url.unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// Prefers `error.message` from the JSON error body, else the raw body.
+fn specstream_error_message(body: &str) -> String {
+    serde_json::from_str::<SpecStreamErrorResponse>(body)
+        .ok()
+        .and_then(|e| e.error.message)
+        .filter(|m| !m.trim().is_empty())
+        .unwrap_or_else(|| body.to_string())
+}
+
+async fn search_specstream(
+    endpoint: Option<&str>,
+    api_key: &str,
+    query: &str,
+    max_results: i32,
+    timeout_ms: i32,
+) -> Result<Vec<SearchResult>> {
+    let url = endpoint
+        .map(str::trim)
+        .filter(|e| !e.is_empty())
+        .unwrap_or(SPECSTREAM_ENDPOINT);
+
+    let client = Client::builder()
+        .timeout(std::time::Duration::from_millis(timeout_ms as u64))
+        .build()
+        .map_err(|e| AQBotError::Provider(format!("HTTP client error: {e}")))?;
+
+    let num = specstream_num(max_results).to_string();
+    let url = reqwest::Url::parse_with_params(
+        url,
+        &[("q", query), ("num", num.as_str()), ("speed", "fast")],
+    )
+    .map_err(|e| AQBotError::Provider(format!("SpecStream invalid endpoint: {e}")))?;
+
+    let resp = client
+        .get(url)
+        .bearer_auth(api_key.trim())
+        .send()
+        .await
+        .map_err(|e| AQBotError::Provider(format!("SpecStream request failed: {e}")))?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        return Err(AQBotError::Provider(format!(
+            "SpecStream API error {status}: {}",
+            specstream_error_message(&text)
+        )));
+    }
+
+    let data: SpecStreamResponse = resp
+        .json()
+        .await
+        .map_err(|e| AQBotError::Provider(format!("SpecStream response parse error: {e}")))?;
+
+    Ok(specstream_results(data, max_results))
 }
 
 // ── Zhipu (智谱) ─────────────────────────────────────────
@@ -717,5 +844,98 @@ mod tests {
 
         let exact = "a".repeat(KEENABLE_SNIPPET_MAX_CHARS);
         assert_eq!(keenable_content(None, Some(exact.clone())), exact);
+    }
+
+    fn specstream_parse(body: serde_json::Value, max_results: i32) -> Vec<SearchResult> {
+        specstream_results(serde_json::from_value(body).unwrap(), max_results)
+    }
+
+    #[test]
+    fn specstream_reads_sources_inside_data() {
+        let results = specstream_parse(
+            json!({
+                "data": {
+                    "sources": [
+                        {
+                            "url": "https://example.com/a",
+                            "title": "A",
+                            "snippet": "snippet a",
+                            "published": "2026-01-02",
+                            "highlights": ["ignored"]
+                        },
+                        {
+                            "url": "https://example.com/b",
+                            "title": null,
+                            "snippet": null,
+                            "published": null,
+                            "highlights": ["first", "second"]
+                        }
+                    ]
+                }
+            }),
+            10,
+        );
+
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].title, "A");
+        assert_eq!(results[0].url, "https://example.com/a");
+        assert_eq!(results[0].content, "snippet a");
+        assert_eq!(results[1].title, "No title");
+        assert_eq!(results[1].content, "first second");
+    }
+
+    #[test]
+    fn specstream_ignores_top_level_sources() {
+        let results = specstream_parse(
+            json!({ "sources": [{ "url": "https://example.com/a", "title": "A" }] }),
+            10,
+        );
+        assert!(results.is_empty());
+    }
+
+    #[test]
+    fn specstream_skips_sources_without_url_and_caps_count() {
+        let results = specstream_parse(
+            json!({
+                "data": {
+                    "sources": [
+                        { "title": "no url" },
+                        { "url": "", "title": "empty url" },
+                        { "url": "https://example.com/1" },
+                        { "url": "https://example.com/2" },
+                        { "url": "https://example.com/3" }
+                    ]
+                }
+            }),
+            2,
+        );
+
+        let urls: Vec<_> = results.iter().map(|r| r.url.as_str()).collect();
+        assert_eq!(urls, ["https://example.com/1", "https://example.com/2"]);
+    }
+
+    #[test]
+    fn specstream_num_is_clamped() {
+        assert_eq!(specstream_num(0), 1);
+        assert_eq!(specstream_num(5), 5);
+        assert_eq!(specstream_num(50), 20);
+    }
+
+    #[test]
+    fn specstream_error_message_prefers_error_message() {
+        let body = json!({
+            "error": { "code": "insufficient_credit", "message": "Out of credit", "details": {} }
+        })
+        .to_string();
+        assert_eq!(specstream_error_message(&body), "Out of credit");
+        assert_eq!(specstream_error_message("Bad Gateway"), "Bad Gateway");
+    }
+
+    #[test]
+    fn specstream_default_endpoint() {
+        assert_eq!(
+            default_endpoint("specstream"),
+            "https://api.specstream.ai/v1/web-search"
+        );
     }
 }

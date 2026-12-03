@@ -25,4 +25,5 @@ export const PROVIDER_TYPE_LABELS: Record<string, string> = {
   bocha: '博查',
   exa: 'Exa',
   keenable: 'Keenable',
+  specstream: 'SpecStream',
 };
